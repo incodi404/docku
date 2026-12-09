@@ -1,0 +1,21 @@
+{
+  "name": "docku",
+  "version": "1.0.0",
+  "description": "A local LLM based Docker file generation agent.",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch agent/src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "author": "Dipankar Chowdhury",
+  "license": "ISC",
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
