@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "description": "A local LLM based Docker file generation agent.",
   "main": "index.js",
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
-    "dev": "tsx watch agent/src/index.ts",
+    "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js"
   },
@@ -16,6 +16,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "axios": "^1.22.0",
     "zod": "^4.6.7"
   }
 }

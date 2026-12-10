@@ -1,4 +1,4 @@
-import { API_URL, MAX_RETRY, MODEL, REQ_TIMEOUT } from "../constant";
+import { API_URL, MAX_RETRY, MODEL, REQ_TIMEOUT } from "./constant";
 import LLM_Interact from "./llm/llm";
 
 const llm_interact = new LLM_Interact(
@@ -6,8 +6,9 @@ const llm_interact = new LLM_Interact(
 )
 
 async function main() {
+    // inital checking
     try {
-        // getting ollama version
+        // getting LLM version
         const version = await llm_interact.check_llm_version()
         console.log("Version: ", version)
 

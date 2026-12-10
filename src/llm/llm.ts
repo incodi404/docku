@@ -1,4 +1,4 @@
-import { LLM_Version, Models_List } from "./types";
+import { LLM_Version, Models_List } from "./types.js";
 
 class LLM_Interact {
     private llm_url: string;

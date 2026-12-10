@@ -1,5 +1,5 @@
 import z from "zod";
-import { LLMClient } from "./interfaces";
+import { LLMClient } from "./interfaces.js";
 
 interface GenerateOptions {
     systemPrompt: string;
