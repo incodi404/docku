@@ -1,44 +1,59 @@
-import z from "zod"
+import z from "zod";
+import { RequiredFieldsInResponse } from "./types";
 
-export const DockerResSchema = {
-    type: "object",
-    properties: {
-        reqType: {
-            type: "string",
-            enum: ["build", "error"],
-            description: "Request type"
-        },
-        dockerfile: {
-            type: "string",
-            description: "Dockerfile content"
-        },
-        dockerCompose: {
-            type: "string",
-            description: "Docker Compose content"
-        },
-        commands: {
-            type: "array",
-            items: {
-                type: "string"
+export const dockerResSchema = (
+    required: RequiredFieldsInResponse
+) => {
+    return {
+        type: "object",
+        properties: {
+            reqType: {
+                type: "string",
+                enum: ["build", "error"],
+                description: "Request type",
             },
-            description: "Build commands"
+            dockerfile: {
+                type: "string",
+                description: "Dockerfile content",
+            },
+            dockerCompose: {
+                type: "string",
+                description: "Docker Compose content",
+            },
+            commands: {
+                type: "array",
+                items: {
+                    type: "string",
+                },
+                description: "Build commands",
+            },
+            requiredToolsToCall: {
+                type: "array",
+                items: {
+                    functionName: "string",
+                    description: "string",
+                    parameters: {
+                        type: "object",
+                    },
+                },
+                description: "Read tool-registry and return required tools to call with appropriate parameters",
+            },
+            explanation: {
+                type: "string",
+            },
+            warnings: {
+                type: "array",
+                items: {
+                    type: "string",
+                },
+            },
         },
-        explanation: {
-            type: "string"
-        },
-        warnings: {
-            type: "array",
-            items: {
-                type: "string"
-            }
-        },
-    },
-    required: ["buildCommand", "explanation", "warnings"],
-    additionalProperties: false
-}
+        required: [...required],
+        additionalProperties: false,
+    };
+};
 
-export const DockerReqZSchema = z.object({
-    reqType: z.enum(["build", "error"]),
+export const UserReqZSchema = z.object({
     projectPath: z.string(),
     projectType: z.enum([
         "node",
@@ -47,18 +62,17 @@ export const DockerReqZSchema = z.object({
     requirements: z.object({
         dockerfile: z.boolean(),
         dockerCompose: z.boolean(),
-        buildCommands: z.boolean(),
     }),
-})
-
-export type DockerReqType = z.infer<typeof DockerReqZSchema>
+});
+export type DockerReqType = z.infer<typeof UserReqZSchema>;
 
 export const ProjeectContextZSchema = z.object({
+    reqType: z.enum(["build", "error"]),
     projectMetadata: z.object({
         jsMetadata: z.array(
             z.object({
                 filenmae: z.string(),
-                fileData: z.object()
+                fileData: z.object(),
             })
         ).optional(),
         goMetadata: z.array(
@@ -66,12 +80,10 @@ export const ProjeectContextZSchema = z.object({
                 filenmae: z.string(),
                 fileData: z.object(),
             })
-        ).optional()
+        ).optional(),
     }),
-    dirStructure: z.array(
-        z.string()
-    ),
-    env: z.array(z.string())
-})
+    dirStructure: z.array(z.string()),
+    env: z.array(z.string()),
+});
+export type ProjectContextType = z.infer<typeof ProjeectContextZSchema>;
 
-export type ProjectContextType = z.infer<typeof ProjeectContextZSchema>

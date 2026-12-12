@@ -1,5 +1,6 @@
 import z from "zod";
 import { LLMClient } from "./interfaces.js";
+import { RequiredFieldsInResponse } from "./generation/types.js";
 
 interface GenerateOptions {
     systemPrompt: string;
@@ -7,6 +8,7 @@ interface GenerateOptions {
     model: string;
     maxRetries: number;
     timeoutMs: number;
+    requiredFieldsInResponse: RequiredFieldsInResponse;
 }
 
 export async function generateAgentData<T>(
@@ -32,7 +34,8 @@ export async function generateAgentData<T>(
                 signal: signal,
                 systemPrompt: options.systemPrompt,
                 userPrompt: options.userPrompt,
-                temperature: 0.2
+                temperature: 0.2,
+                requiredFieldsInResponse: options.requiredFieldsInResponse,
             })
 
             const output = res.content

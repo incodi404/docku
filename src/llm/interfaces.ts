@@ -1,9 +1,12 @@
+import { RequiredFieldsInResponse } from "../agent/generation/types";
+
 export interface LLMRequest {
     systemPrompt: string;
     userPrompt?: string;
     model: string;
     temperature?: number;
     signal: AbortSignal;
+    requiredFieldsInResponse: RequiredFieldsInResponse
 }
 
 export interface LLMResponse {
@@ -15,4 +18,6 @@ export interface LLMResponse {
 
 export interface LLMClient {
     generate(request: LLMRequest): Promise<LLMResponse>
+    checkLLMVersion(): void;
+    isModelExist(): void;
 }
