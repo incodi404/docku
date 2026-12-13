@@ -1,6 +1,6 @@
 import z from "zod";
 import { LLMClient } from "./interfaces.js";
-import { RequiredFieldsInResponse } from "./generation/types.js";
+import { RequiredFieldsInResponse } from "../agent/generation/types.js";
 
 interface GenerateOptions {
     systemPrompt: string;

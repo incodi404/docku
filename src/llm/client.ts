@@ -1,7 +1,7 @@
 import axios from "axios";
 import { LLMClient, LLMRequest, LLMResponse } from "./interfaces";
 import { dockerResSchema } from "../agent/generation/schema";
-import { LLM_Version, Models_List } from "../agent/types";
+import { LLM_Version, Models_List } from "./types";
 
 type llmMetadata = {
     isLLMRunning: boolean,
