@@ -38,6 +38,13 @@ export const dockerResSchema = (
                 },
                 description: "Read tool-registry and return required tools to call with appropriate parameters",
             },
+            requiredFiles: {
+                type: "array",
+                items: {
+                    filename: "string",
+                    filePath: "string"
+                },
+            },
             explanation: {
                 type: "string",
             },
@@ -48,9 +55,34 @@ export const dockerResSchema = (
                 },
             },
         },
-        required: [...required],
+        required: [...required, "explanation", "warnings"],
         additionalProperties: false,
     };
+};
+
+export type RequiredTool = {
+    functionName: string;
+    description: string;
+    parameters: {
+        type: "object";
+        [key: string]: unknown;
+    };
+};
+export type RequiredFiles = {
+    filename: string;
+    filePath: string;
+}
+export type RequestType = "build" | "error";
+
+export type DockerResponse = {
+    reqType?: RequestType;
+    dockerfile?: string;
+    dockerCompose?: string;
+    commands?: string[];
+    requiredToolsToCall?: RequiredTool[];
+    requiredFileS?: RequiredFiles[]
+    explanation: string;
+    warnings: string[];
 };
 
 export const UserReqZSchema = z.object({
@@ -66,7 +98,7 @@ export const UserReqZSchema = z.object({
 });
 export type DockerReqType = z.infer<typeof UserReqZSchema>;
 
-export const ProjeectContextZSchema = z.object({
+export const ProjectContextZSchema = z.object({
     reqType: z.enum(["build", "error"]),
     projectMetadata: z.object({
         jsMetadata: z.array(
@@ -85,5 +117,11 @@ export const ProjeectContextZSchema = z.object({
     dirStructure: z.array(z.string()),
     env: z.array(z.string()),
 });
-export type ProjectContextType = z.infer<typeof ProjeectContextZSchema>;
+export type ProjectContextType = z.infer<typeof ProjectContextZSchema>;
 
+/**
+ * 1. Planner
+ * 2. Executor
+ * 3. Generator
+ * 4. Executor
+ */
