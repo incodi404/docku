@@ -66,3 +66,37 @@ export const toolRegistry = [
         }
     }
 ]
+
+export const toolRegistryForPlanning = [
+    {
+        functionName: "readFile",
+        description: "Read the contents of a file from the specified",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {
+                    type: "string",
+                    description: "Absolute or relative path to the file"
+                }
+            },
+            required: ["path"]
+        }
+    },
+    {
+        functionName: "readDir",
+        description: "Read the contents of a directory from the specified path.",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {
+                    type: "string",
+                    description: "Absolute or relative path to the file"
+                },
+                recursive: {
+                    type: "boolean",
+                    description: "Whether to read the directory"
+                }
+            }
+        }
+    }
+]

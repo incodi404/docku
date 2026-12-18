@@ -1,5 +1,5 @@
 import { Annotation } from "@langchain/langgraph";
-import { DockerReqType, DockerResponse, ProjectContextType, RequiredFiles, RequiredTool } from "../../generation/schema";
+import { DockerReqType, DockerResponse, ProjectContextType, RequiredTool } from "../../generation/schema";
 
 export const DockuState = Annotation.Root({
     userRequest: Annotation<DockerReqType>(),
@@ -18,12 +18,14 @@ export const DockuState = Annotation.Root({
     // extracted
     planningResponse: Annotation<{
         requiredTools: RequiredTool[],
-        requiredFiles: RequiredFiles,
     }>(),
     generationResponse: Annotation<{
         dockerfile: string,
         composeFile: string,
     }>(),
+
+    // tool
+    directoryTree: Annotation<object>(),
 
     errors: Annotation<string[]>({
         reducer: (current, update) => [

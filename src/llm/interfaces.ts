@@ -6,7 +6,7 @@ export interface LLMRequest {
     model: string;
     temperature?: number;
     signal: AbortSignal;
-    requiredFieldsInResponse: RequiredFieldsInResponse
+    responseFormat: object
 }
 
 export interface LLMResponse {
@@ -17,7 +17,6 @@ export interface LLMResponse {
 }
 
 export interface LLMClient {
-    generate(request: LLMRequest): Promise<LLMResponse>
-    checkLLMVersion(): void;
-    isModelExist(): void;
+    generate(request: LLMRequest): Promise<LLMResponse | undefined>
+    checkLLMVersion(): Promise<string>;
 }

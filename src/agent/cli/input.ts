@@ -1,4 +1,4 @@
-import { Command } from "commander";
+import { Command, Option } from "commander";
 import { UserInput } from "./interfaces";
 import { DockerReqType } from "../generation/schema";
 import { validatePath } from "../agent-tools/validatePath";
@@ -30,15 +30,18 @@ class UserInputCLI implements UserInput {
         this.commanderCli
             .command("generate") // command: 1
             .requiredOption("-p, --project-path <project-path>", "Path to the project directory")
-            .requiredOption("-t, --project-type <project-type>", "Type of your project, either node or golang")
-            .requiredOption("-ft, --file-type <file-type>", "Provide which file you want to generate dockerfile or docker-compose")
+            .addOption(
+                new Option("-t, --project-type <type>", "Type of project")
+                    .choices(["node", "golang"] as const)
+                    .makeOptionMandatory()
+            )
+            .addOption(
+                new Option("-f, --file-type <file>", "File(s) to generate")
+                    .choices(["dockerfile", "docker-compose", "both"] as const)
+                    .makeOptionMandatory()
+            )
             .action((options) => {
                 const { projectPath, projectType, fileType } = options;
-
-                // validate path
-                if (!validatePath(projectPath)) {
-                    throw new Error("[ERROR] Project path is invalid");
-                }
 
                 validatedProjectPath = projectPath.trim();
                 validatedProjectType = projectType.trim();
@@ -51,20 +54,20 @@ class UserInputCLI implements UserInput {
         this.commanderCli.parse(process.argv);
 
         if (!validatedProjectPath || !validatedProjectType || !validatedRequirements) {
-            throw new Error("[ERROR] Failed to parse CLI input");
+            throw new Error("[ERROR] Failed to parse CLI input\n");
         }
 
         // Ensure validatedProjectPath is assigned a value before using it
         if (!validatePath(validatedProjectPath)) {
-            throw new Error("[ERROR] Project path is not assigned");
+            throw new Error("[ERROR] Project path is not assigned\n");
         }
 
         if (!["node", "golang"].includes(validatedProjectType)) {
-            throw new Error("Invalid project type");
+            throw new Error("[ERROR] Invalid project type\n");
         }
 
         if (!validatedRequirements.dockerCompose && !validatedRequirements.dockerfile) {
-            throw new Error("At least one of docker file or docker-compose file is required");
+            throw new Error("[ERROR] At least one of docker file or docker-compose file is required\n");
         }
 
         return {

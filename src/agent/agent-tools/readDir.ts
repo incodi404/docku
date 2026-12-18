@@ -24,7 +24,8 @@ type DirectoryNode = {
 
 type FileSystemNode = FileNode | DirectoryNode
 
-export const readDir = async (path: string, filename: string): Promise<DirectoryNode | null> => {
+export const readDir = async (path: string, filename?: string): Promise<DirectoryNode | null> => {
+    // console.log("Path: ", path)
     if (!validatePath(path)) {
         throw new Error("Path is invalid")
     }
@@ -38,7 +39,7 @@ export const readDir = async (path: string, filename: string): Promise<Directory
     }
 
     let projectStructure: DirectoryNode = {
-        name: filename,
+        name: filename || path,
         path: (path).replace(/\\/g, "/"),
         type: "directory",
         children: []
@@ -82,8 +83,8 @@ export const formatTree = (node: DirectoryNode, prefix: string = "", depth: numb
     return res
 }
 
-readDir(process.argv[2], "docku").then(projectStructure => {
-    if (projectStructure) {
-        console.log(formatTree(projectStructure))
-    }
-})
+// readDir(process.argv[2], "docku").then(projectStructure => {
+//     if (projectStructure) {
+//         console.log(formatTree(projectStructure))
+//     }
+// })

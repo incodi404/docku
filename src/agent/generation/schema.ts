@@ -38,13 +38,6 @@ export const dockerResSchema = (
                 },
                 description: "Read tool-registry and return required tools to call with appropriate parameters",
             },
-            requiredFiles: {
-                type: "array",
-                items: {
-                    filename: "string",
-                    filePath: "string"
-                },
-            },
             explanation: {
                 type: "string",
             },
@@ -63,15 +56,9 @@ export const dockerResSchema = (
 export type RequiredTool = {
     functionName: string;
     description: string;
-    parameters: {
-        type: "object";
-        [key: string]: unknown;
-    };
+    parameters: Record<string, string>
 };
-export type RequiredFiles = {
-    filename: string;
-    filePath: string;
-}
+
 export type RequestType = "build" | "error";
 
 export type DockerResponse = {
@@ -80,7 +67,6 @@ export type DockerResponse = {
     dockerCompose?: string;
     commands?: string[];
     requiredToolsToCall?: RequiredTool[];
-    requiredFileS?: RequiredFiles[]
     explanation: string;
     warnings: string[];
 };

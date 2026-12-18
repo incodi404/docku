@@ -1,6 +1,5 @@
 import axios from "axios";
 import { LLMClient, LLMRequest, LLMResponse } from "./interfaces";
-import { dockerResSchema } from "../agent/generation/schema";
 import { LLM_Version, Models_List } from "./types";
 
 type llmMetadata = {
@@ -13,7 +12,6 @@ type llmMetadata = {
 export class OllamaClient implements LLMClient {
     private readonly llm_url: string;
     private readonly requestTimeout: number = 10000; // 10 seconds
-    private readonly model: string;
     private llmMetadata: llmMetadata = {
         isLLMRunning: false,
         llmVersion: "",
@@ -23,14 +21,30 @@ export class OllamaClient implements LLMClient {
         isModelExists: false
     };
 
-    constructor(llm_url: string, model: string) {
+    constructor(llm_url: string) {
         this.llm_url = llm_url
-        this.model = model
     }
 
     async generate(
         request: LLMRequest,
-    ): Promise<LLMResponse> {
+    ): Promise<LLMResponse | undefined> {
+
+        // ---> Checking and handling basic errors
+        // validating
+        if (!this.llmMetadata.isLLMRunning) {
+            if (!this.llmMetadata.isModelExists) {
+                throw new Error("[ERROR] Couldn't reach to the inference server\n")
+            }
+        }
+
+        await this.#isModelExist(request.model)
+        if (!this.llmMetadata.isModelExists) {
+            console.log("[INFO] Available models: ", this.llmMetadata.modelsList)
+            console.log("[INFO] Requested model: ", request.model)
+            throw new Error("[ERROR] Requested model does not exist\n")
+        }
+
+        // --->
         // data
         const reqData = {
             model: request.model,
@@ -44,30 +58,38 @@ export class OllamaClient implements LLMClient {
                     content: request.userPrompt || ""
                 }
             ],
-            format: dockerResSchema(request.requiredFieldsInResponse),
-            stream: false
+            format: request.responseFormat,
+            stream: false,
+            keep_alive: "15m"
         }
+
+        // console.log("Req data: ", reqData)
+        let response
 
         // calling api
-        const res = await axios.post(
-            `${this.llm_url}/api/generate`, reqData, {
-            signal: request.signal
-        }
-        )
-        if (res.status !== 200) {
-            throw new Error("Failed to generate response")
-        }
+        try {
+            const res = await axios.post(
+                `${this.llm_url}/api/chat`, reqData, {
+                signal: request.signal
+            }
+            )
+            if (res.status !== 200) {
+                throw new Error("Failed to generate response")
+            }
 
-        const response = res.data
-        return {
-            content: response?.content || "",
-            model: request.model,
-            inputTokens: response?.prompt_eval_count || 0,
-            outputTokens: response?.eval_count || 0
+            response = res.data
+            return {
+                content: response?.message?.content || "",
+                model: request.model,
+                inputTokens: response?.prompt_eval_count || 0,
+                outputTokens: response?.eval_count || 0
+            }
+        } catch (error) {
+            console.log("[ERROR] Error occured in LLM call: ", error)
         }
     }
 
-    async checkLLMVersion() {
+    async checkLLMVersion(): Promise<string> {
         try {
             const res = await axios.get(`${this.llm_url}/api/version`, {
                 signal: AbortSignal.timeout(this.requestTimeout)
@@ -80,12 +102,14 @@ export class OllamaClient implements LLMClient {
 
             this.llmMetadata.isLLMRunning = true
             this.llmMetadata.llmVersion = version.version
+
+            return version.version
         } catch (error) {
-            throw new Error(`[ERROR] Ollama is not running. Failed to fetch the version: ${String(error)}`)
+            throw new Error(`[ERROR] Ollama is not running. Failed to fetch the version: ${String(error)}\n`)
         }
     }
 
-    async isModelExist() {
+    async #isModelExist(model: string) {
         try {
             const res = await axios.get(`${this.llm_url}/api/tags`, {
                 signal: AbortSignal.timeout(this.requestTimeout)
@@ -94,18 +118,22 @@ export class OllamaClient implements LLMClient {
                 throw new Error(`HTTP Error: ${res.status}`);
             }
 
+
             const models: Models_List = res.data
             let is_existed = false
             models.models.forEach(mod => {
-                if (mod.name === this.model) {
+                if (mod.name === model) {
                     is_existed = true
                 }
             })
 
             this.llmMetadata.modelsList = models
             this.llmMetadata.isModelExists = is_existed
+
+            // console.log("Existed: ", this.llmMetadata.isModelExists)
+            // console.log("Model: ", this.llmMetadata.modelsList)
         } catch (error) {
-            throw new Error(`[ERROR] Failed to fetch models: ${String(error)}`)
+            throw new Error(`[ERROR] Failed to fetch models: ${String(error)}\n`)
         }
     }
 }

@@ -1,1 +1,1 @@
-export type RequiredFieldsInResponse = ["dockerfile" | "dockerCompose" | "commands" | "requiredToolsTo"]
+export type RequiredFieldsInResponse = ("dockerfile" | "dockerCompose" | "commands" | "requiredToolsToCall")[]

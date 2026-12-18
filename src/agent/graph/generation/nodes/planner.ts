@@ -1,1 +1,93 @@
-export const planner = () => { }
+import { API_URL, MODEL } from "../../../../constant";
+import { OllamaClient } from "../../../../llm/client";
+import { LLMResponse } from "../../../../llm/interfaces";
+import { readDir } from "../../../agent-tools/readDir";
+import { llmClient } from "../../../generation/client";
+import { SYSTEM_PROMPT } from "../../../generation/prompts/common";
+import { PLANNING_PROMPT } from "../../../generation/prompts/planning";
+import { DockerResponse, dockerResSchema, RequiredTool } from "../../../generation/schema";
+import { toolRegistry, toolRegistryForPlanning } from "../../../generation/tool-registry";
+import { DockuState } from "../state";
+
+export const planner = async (state: typeof DockuState.State) => {
+    try {
+        const userRequest = state?.userRequest
+        if (!userRequest) {
+            throw new Error("[ERROR] User request is missing in state\n")
+        }
+
+        // getting directory tree
+        const directoryTree = await readDir(userRequest.projectPath)
+        if (!directoryTree) {
+            throw new Error("[ERROR] Directory tree building has been failed\n")
+        }
+
+        // ---> Propmt structuring
+        // string to send to LLM
+        const userRequestStr = JSON.stringify(userRequest, null, 2)
+
+        // user req data prompt
+        const dataPrompt = `
+        <UserRequest>
+            ${userRequestStr}
+        </UserRequest>
+        `
+
+        // tools-registry
+        const toolsRegistryStr = JSON.stringify(toolRegistryForPlanning, null, 2)
+
+        const toolRegistryPrompt = `
+        <ToolsRegistry>
+            ${toolsRegistryStr}
+        </ToolsRegistry>
+        `
+
+        // directory tree
+        const directoryTreeObjPrompt = `
+        <DirectoryTreeObj>
+            ${JSON.stringify(directoryTree, null, 2)}
+        </DirectoryTreeObj>
+        `
+
+        // combine both
+        const combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + directoryTreeObjPrompt
+
+        // combined prompt
+        const structuredUserPrompt = PLANNING_PROMPT(combinedPrompts)
+
+        // ---> LLM response strcture
+        // const planningResponse = JSON.stringify(dockerResSchema(["requiredToolsToCall"]), null, 2)
+        const planningResponse = dockerResSchema(["requiredToolsToCall"])
+
+        // ---> sending to LLM
+        // request
+        const llmRes = await llmClient.generate({
+            model: MODEL,
+            responseFormat: planningResponse,
+            signal: AbortSignal.timeout(600000),
+            systemPrompt: SYSTEM_PROMPT,
+            userPrompt: structuredUserPrompt,
+            temperature: 0.2
+        })
+
+        if (!llmRes || !llmRes.content) {
+            throw new Error("[ERROR] LLM response are empty")
+        }
+
+        const llmContent: DockerResponse = JSON.parse(llmRes.content)
+        if (!llmContent.requiredToolsToCall) {
+            throw new Error("[ERROR] LLM didn't call any tool")
+        }
+
+        const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall
+
+        // console.log("Planning data: ", requiredTools)
+
+        return {
+            planningResponse: requiredTools,
+            directoryTree: directoryTree
+        }
+    } catch (error) {
+        throw new Error(`[ERROR] Error occurend in planning node: ${error}\n`)
+    }
+}
