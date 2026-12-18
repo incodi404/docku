@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { UserInput } from "./interfaces";
 import { DockerReqType } from "../generation/schema";
-import { validatePath } from "../generation/tools/validatePath";
+import { validatePath } from "../agent-tools/validatePath";
 
 class UserInputCLI implements UserInput {
     private readonly commanderCli: Command;

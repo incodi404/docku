@@ -4,15 +4,17 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: docku-ollama
-
     ports:
       - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
-
     environment:
       - OLLAMA_HOST=0.0.0.0:11434
-
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - OLLAMA_KEEP_ALIVE=-1
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=1
     deploy:
       resources:
         reservations:
@@ -20,7 +22,6 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
-
     restart: unless-stopped
 
 volumes:

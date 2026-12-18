@@ -1,5 +1,5 @@
 import { Annotation } from "@langchain/langgraph";
-import { DockerReqType, DockerResponse, ProjectContextType, RequiredFiles, RequiredTool } from "../generation/schema";
+import { DockerReqType, DockerResponse, ProjectContextType, RequiredFiles, RequiredTool } from "../../generation/schema";
 
 export const DockuState = Annotation.Root({
     userRequest: Annotation<DockerReqType>(),
