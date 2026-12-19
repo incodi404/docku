@@ -65,6 +65,31 @@ export const readDir = async (path: string, filename?: string): Promise<Director
     return projectStructure
 }
 
+export const findSpecificFile = (node: DirectoryNode, filename: string): boolean => {
+    if (filename.trim() === "") {
+        throw new Error("[ERROR] Filename is required")
+    }
+
+    let isExist = false
+    if (node.type === "directory") {
+        for (let child = 0; child < node.children.length; child++) {
+            let childNode = node.children[child]
+
+            if (childNode.type === "directory") {
+                isExist = findSpecificFile(childNode, filename)
+            } else {
+                isExist = childNode.name === filename
+            }
+
+            if (isExist) {
+                break
+            }
+        }
+    }
+
+    return isExist
+}
+
 export const formatTree = (node: DirectoryNode, prefix: string = "", depth: number = 0): string => {
     let res = prefix + node.name + "\n"
     if (node.type === "directory") {
@@ -85,6 +110,6 @@ export const formatTree = (node: DirectoryNode, prefix: string = "", depth: numb
 
 // readDir(process.argv[2], "docku").then(projectStructure => {
 //     if (projectStructure) {
-//         console.log(formatTree(projectStructure))
+//         console.log(findSpecificFile(projectStructure, "executort.ts"))
 //     }
 // })

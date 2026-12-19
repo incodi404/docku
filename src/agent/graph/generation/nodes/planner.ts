@@ -1,7 +1,7 @@
 import { API_URL, MODEL } from "../../../../constant";
 import { OllamaClient } from "../../../../llm/client";
 import { LLMResponse } from "../../../../llm/interfaces";
-import { readDir } from "../../../agent-tools/readDir";
+import { findSpecificFile, readDir } from "../../../agent-tools/readDir";
 import { llmClient } from "../../../generation/client";
 import { SYSTEM_PROMPT } from "../../../generation/prompts/common";
 import { PLANNING_PROMPT } from "../../../generation/prompts/planning";
@@ -20,6 +20,14 @@ export const planner = async (state: typeof DockuState.State) => {
         const directoryTree = await readDir(userRequest.projectPath)
         if (!directoryTree) {
             throw new Error("[ERROR] Directory tree building has been failed\n")
+        }
+
+        // Check: If user asks for compose.yml, check if the folder structure has Dockerfile or not
+        if (userRequest.requirements.dockerCompose) {
+            const isComposeFileExist = findSpecificFile(directoryTree, "Dockerfile")
+            if (!isComposeFileExist) {
+                throw new Error("[ERROR] Not a single Dockerfile found\n")
+            }
         }
 
         // ---> Propmt structuring
@@ -84,7 +92,7 @@ export const planner = async (state: typeof DockuState.State) => {
         // console.log("Planning data: ", requiredTools)
 
         return {
-            planningResponse: requiredTools,
+            requiredTools: requiredTools,
             directoryTree: directoryTree
         }
     } catch (error) {

@@ -105,6 +105,12 @@ export const ProjectContextZSchema = z.object({
 });
 export type ProjectContextType = z.infer<typeof ProjectContextZSchema>;
 
+export type ToolOutputType = {
+    functionName: string,
+    functionMetadata: Record<string, string>,
+    content: string
+}
+
 /**
  * 1. Planner
  * 2. Executor
