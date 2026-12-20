@@ -107,7 +107,7 @@ export type ProjectContextType = z.infer<typeof ProjectContextZSchema>;
 
 export type ToolOutputType = {
     functionName: string,
-    functionMetadata: Record<string, string>,
+    functionMetadata: Record<string, any>,
     content: string
 }
 
