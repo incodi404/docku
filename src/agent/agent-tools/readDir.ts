@@ -15,7 +15,7 @@ type FileNode = {
     type: "file"
 }
 
-type DirectoryNode = {
+export type DirectoryNode = {
     name: string,
     path: string,
     type: "directory"

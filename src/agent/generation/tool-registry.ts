@@ -40,10 +40,6 @@ export const toolRegistry = [
                 path: {
                     type: "string",
                     description: "Absolute or relative path to the file"
-                },
-                dirName: {
-                    type: "string",
-                    description: "Directory name"
                 }
             }
         }

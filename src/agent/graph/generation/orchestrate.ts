@@ -2,6 +2,7 @@ import { END, START, StateGraph } from "@langchain/langgraph";
 import { DockuState } from "./state";
 import { planner } from "./nodes/planner";
 import { executor } from "./nodes/executor";
+import { generator } from "./nodes/generator";
 
 const builder = new StateGraph(DockuState)
 
@@ -9,9 +10,20 @@ const builder = new StateGraph(DockuState)
 builder
     .addNode("planner", planner)
     .addNode("executor", executor)
+    .addNode("generator", generator)
+
+    // .addEdge(START, "planner") 
+    // .addEdge("planner", "executor")
+    // .addConditionalEdges("executor", (state) => {
+    //     if (state.nextPhase === "GENERATOR") return "generator";
+    //     if (state.nextPhase === "END") return END;
+    //     return "planner";
+    // })
+    // .addEdge("generator", "executor")
 
     .addEdge(START, "planner")
     .addEdge("planner", "executor")
-    .addEdge("executor", END)
+    .addEdge("executor", "generator")
+    .addEdge("generator", END)
 
 export const dockuGraph = builder.compile()

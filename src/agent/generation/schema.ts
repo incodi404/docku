@@ -108,8 +108,12 @@ export type ProjectContextType = z.infer<typeof ProjectContextZSchema>;
 export type ToolOutputType = {
     functionName: string,
     functionMetadata: Record<string, any>,
-    content: string
+    content: string,
+    status: "SUCCESS" | "FAILED",
+    error: string
 }
+
+export type Phases = "START" | "EXECUTOR" | "PLANNER" | "GENERATOR" | "END"
 
 /**
  * 1. Planner

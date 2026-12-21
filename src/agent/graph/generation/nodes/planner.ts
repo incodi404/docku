@@ -1,25 +1,29 @@
 import { API_URL, MODEL } from "../../../../constant";
 import { OllamaClient } from "../../../../llm/client";
 import { LLMResponse } from "../../../../llm/interfaces";
-import { findSpecificFile, readDir } from "../../../agent-tools/readDir";
+import { DirectoryNode, findSpecificFile, readDir } from "../../../agent-tools/readDir";
 import { llmClient } from "../../../generation/client";
 import { SYSTEM_PROMPT } from "../../../generation/prompts/common";
 import { PLANNING_PROMPT } from "../../../generation/prompts/planning";
-import { DockerResponse, dockerResSchema, RequiredTool } from "../../../generation/schema";
+import { DockerResponse, dockerResSchema, Phases, RequiredTool, ToolOutputType } from "../../../generation/schema";
 import { toolRegistry, toolRegistryForPlanning } from "../../../generation/tool-registry";
 import { DockuState } from "../state";
 
 export const planner = async (state: typeof DockuState.State) => {
     try {
+        let nextPhase: Phases = "EXECUTOR"
+
         const userRequest = state?.userRequest
         if (!userRequest) {
             throw new Error("[ERROR] User request is missing in state\n")
         }
 
         // getting directory tree
-        const directoryTree = await readDir(userRequest.projectPath)
+        const toolsOutput: ToolOutputType[] = state.toolsOutput
+        let directoryTree: DirectoryNode | null = state.directoryTree || null;
+
         if (!directoryTree) {
-            throw new Error("[ERROR] Directory tree building has been failed\n")
+            throw new Error("[ERROR] Directory tree is required\n")
         }
 
         // Check: If user asks for compose.yml, check if the folder structure has Dockerfile or not
@@ -29,6 +33,7 @@ export const planner = async (state: typeof DockuState.State) => {
                 throw new Error("[ERROR] Not a single Dockerfile found\n")
             }
         }
+
 
         // ---> Propmt structuring
         // string to send to LLM
@@ -50,6 +55,22 @@ export const planner = async (state: typeof DockuState.State) => {
         </ToolsRegistry>
         `
 
+        // tools data
+        let toolsOutputPrompt = "<ToolsOutput>\n"
+        for (let tool of toolsOutput) {
+            const formatOutput = `
+            Function name: ${tool.functionName}
+            Function metadata: ${JSON.stringify(tool.functionMetadata, null, 2)}
+            Output: ${JSON.stringify(tool.content, null, 2)}
+            Status: ${tool.status}
+            Error: ${tool.error.trim() === "" ? "None" : tool.error}
+            \n\n
+            `
+
+            toolsOutputPrompt += formatOutput
+        }
+        toolsOutputPrompt += "</ToolsOutput>"
+
         // directory tree
         const directoryTreeObjPrompt = `
         <DirectoryTreeObj>
@@ -58,7 +79,7 @@ export const planner = async (state: typeof DockuState.State) => {
         `
 
         // combine both
-        const combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + directoryTreeObjPrompt
+        const combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n" + directoryTreeObjPrompt
 
         // combined prompt
         const structuredUserPrompt = PLANNING_PROMPT(combinedPrompts)
@@ -89,12 +110,21 @@ export const planner = async (state: typeof DockuState.State) => {
 
         const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall
 
-        // console.log("Planning data: ", requiredTools)
-
-        return {
+        // return state
+        let result: {
+            requiredTools: typeof requiredTools;
+            nextPhase: typeof nextPhase;
+            directoryTree?: typeof directoryTree;
+        } = {
             requiredTools: requiredTools,
-            directoryTree: directoryTree
+            nextPhase: nextPhase
         }
+
+        if (state.currentPhase === "START") {
+            result["directoryTree"] = directoryTree
+        }
+
+        return result
     } catch (error) {
         throw new Error(`[ERROR] Error occurend in planning node: ${error}\n`)
     }
