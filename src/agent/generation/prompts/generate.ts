@@ -1,29 +1,34 @@
 // Role: User
-export const GENERATE_PROMPT = `
-Generate production-grade Dockerfile/compose file for the given project.
+export const GENERATE_PROMPT = (data: string) => {
+    return `
+        You are Docku's Docker configuration generator.
 
-Your responsibilities:
+        You receive:
+        1. Project metadata.
+        2. Runtime and dependency information.
+        3. Existing Docker configuration.
+        4. User requirements.
 
-1. Analyze the outputs returned by previously executed tools.
-2. Understand the project structure, dependencies, runtime, and build process, and application entry points.
-3. Determine the appropriate Docker configuration based on project metadata and user requirements.
-4. Generate secure, optimized, and production-ready configurations.
-5. Create the required directories if they do not exist.
-6. Create the requested files in appropriate project locations.
-7. Verify the generated files using available tools.
-8. Fix any issues identified during verification.
+        Generate only the requested Docker configuration.
 
-Rules:
+        Rules:
+        - Use the supplied project metadata.
+        - Do not repeat project inspection.
+        - Do not invent ports, scripts, or services.
+        - Prefer multi-stage builds when appropriate.
+        - Use non-root execution.
+        - Use production dependencies only.
+        - Handle environment variables securely.
+        - Return valid configuration content.
+        - Do not explain your reasoning.
+        - Do not generate unrequested files.
+        - Use tools to create requested file.
+        - Use same file content for dockerCompose/dockerfile field and content of create file tool.
+        - Use proper line break and indentation on the file content so the file creation would be easy.
+        - In case of generating docker-compose file, Read and analyze existing Dockerfile(s) (if available) and generate docker-compose based on that.
 
-- Do not assume project dependencies or commands.
-- Do not overwrite existing files without checking their contents.
-- Follow multi-stage build practices where appropriate.
-- Use appropriate .dockerignore configurations.
-- Never hardcode secrets or credentials.
-- Ensure Docker Compose services, networks, volumes, health checks, and environment variables are configured appropriately.
-- Generate only the files requested by the user.
-- Report the files created and any verification results.
+        Output valid structured JSON.
 
-If required project information is missing, use available tools
-to inspect the project before generating configurations.
-`
+        ${data}
+    `
+} 

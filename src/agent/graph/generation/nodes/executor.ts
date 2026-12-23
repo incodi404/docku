@@ -7,6 +7,7 @@ import { Phases, ToolOutputType } from "../../../generation/schema";
 import { DockuState } from "../state";
 
 export const executor = async (state: typeof DockuState.State) => {
+    console.log("[INFO] Executor node is started...")
     let nextPhase: Phases;
 
     const requiredTools = state.requiredTools
@@ -27,15 +28,15 @@ export const executor = async (state: typeof DockuState.State) => {
 
         switch (tool.functionName) {
             case "writeFile": {
-                // ---> parameters
-                const path: string = tool.parameters["path"]
-                const content: string = tool.parameters["content"]
-                if (path.trim() === "" || content.trim() === "") {
-                    throw new Error("[ERROR] Path and content are required parameters\n")
-                }
-
                 // calling the parameter
                 try {
+                    // ---> parameters
+                    const path: string = tool.parameters["path"]
+                    const content: string = tool.parameters["content"]
+                    if (path.trim() === "" || content.trim() === "") {
+                        throw new Error("[ERROR] Path and content are required parameters\n")
+                    }
+
                     await toolWriteFile(path, content)
                 } catch (error) {
                     toolsOutputArr.push({
@@ -46,19 +47,21 @@ export const executor = async (state: typeof DockuState.State) => {
                         error: `[ERROR] Error writing a file: ${String(error)}`
                     })
                     isAnyErrorOccurred = true
-                    throw new Error("[ERROR] Error writing a file\n")
+                    throw new Error(`[ERROR] Error writing a file: ${error}\n`)
                 }
+
+                break
             }
 
             case "readFile": {
-                // ---> parameters
-                const path: string = tool.parameters["path"]
-                if (path.trim() === "" || !validatePath(path)) {
-                    throw new Error("[ERROR] Path is required parameters\n")
-                }
-
                 // calling the parameter
                 try {
+                    // ---> parameters
+                    const path: string = tool.parameters["path"]
+                    if (path.trim() === "" || !validatePath(path)) {
+                        throw new Error("[ERROR] Path is required parameters\n")
+                    }
+
                     const fileContent = await toolReadFile(path)
                     toolsOutputArr.push({
                         content: fileContent,
@@ -76,19 +79,21 @@ export const executor = async (state: typeof DockuState.State) => {
                         error: `[ERROR] Error reading a file: ${String(error)}`
                     })
                     isAnyErrorOccurred = true
-                    throw new Error("[ERROR] Error reading a file\n")
+                    throw new Error(`[ERROR] Error reading a file: ${error}\n`)
                 }
+
+                break
             }
 
             case "writeDir": {
-                // ---> parameters
-                const path: string = tool.parameters["path"]
-                if (path.trim() === "") {
-                    throw new Error("[ERROR] Path is required parameters\n")
-                }
-
                 // calling the parameter
                 try {
+                    // ---> parameters
+                    const path: string = tool.parameters["path"]
+                    if (path.trim() === "") {
+                        throw new Error("[ERROR] Path is required parameters\n")
+                    }
+
                     await writeDir(path)
                 } catch (error) {
                     toolsOutputArr.push({
@@ -99,19 +104,21 @@ export const executor = async (state: typeof DockuState.State) => {
                         error: `[ERROR] Error write a dir: ${String(error)}`
                     })
                     isAnyErrorOccurred = true
-                    throw new Error("[ERROR] Error writing a dir\n")
+                    throw new Error(`[ERROR] Error writing a dir: ${error}\n`)
                 }
+
+                break
             }
 
             case "readDir": {
-                // ---> parameters
-                const path: string = tool.parameters["path"]
-                if (path.trim() === "" || !validatePath(path)) {
-                    throw new Error("[ERROR] Path is required parameters\n")
-                }
-
                 // calling the parameter
                 try {
+                    // ---> parameters
+                    const path: string = tool.parameters["path"]
+                    if (path.trim() === "" || !validatePath(path)) {
+                        throw new Error("[ERROR] Path is required parameters\n")
+                    }
+
                     const dirContent = await readDir(path)
                     toolsOutputArr.push({
                         content: JSON.stringify(dirContent, null, 2),
@@ -129,8 +136,10 @@ export const executor = async (state: typeof DockuState.State) => {
                         error: `[ERROR] Error reading a dir: ${String(error)}`
                     })
                     isAnyErrorOccurred = true
-                    throw new Error("[ERROR] Error reading a dir\n")
+                    throw new Error(`[ERROR] Error reading a dir: ${error}\n`)
                 }
+
+                break
             }
         }
     }
@@ -142,8 +151,9 @@ export const executor = async (state: typeof DockuState.State) => {
     // }
     // nextPhase = "END"
 
+    console.log("[INFO] Executor node is done...")
+
     return {
         toolsOutput: toolsOutputArr,
-        nextPhase: "END"
     }
 }

@@ -12,18 +12,19 @@ builder
     .addNode("executor", executor)
     .addNode("generator", generator)
 
-    // .addEdge(START, "planner") 
-    // .addEdge("planner", "executor")
-    // .addConditionalEdges("executor", (state) => {
-    //     if (state.nextPhase === "GENERATOR") return "generator";
-    //     if (state.nextPhase === "END") return END;
-    //     return "planner";
-    // })
-    // .addEdge("generator", "executor")
-
     .addEdge(START, "planner")
     .addEdge("planner", "executor")
-    .addEdge("executor", "generator")
-    .addEdge("generator", END)
+    .addConditionalEdges("executor", (state) => {
+        console.log(state.nextPhase)
+        if (state.nextPhase === "GENERATOR") return "generator";
+        if (state.nextPhase === "END") return END;
+        return "planner";
+    })
+    .addEdge("generator", "executor")
+
+// .addEdge(START, "planner")
+// .addEdge("planner", "executor")
+// .addEdge("executor", "generator")
+// .addEdge("generator", END)
 
 export const dockuGraph = builder.compile()

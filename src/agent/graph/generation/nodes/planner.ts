@@ -1,17 +1,20 @@
-import { API_URL, MODEL } from "../../../../constant";
+
+import { OLLAMA_MODEL } from "../../../../constant";
 import { OllamaClient } from "../../../../llm/client";
 import { LLMResponse } from "../../../../llm/interfaces";
+import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen";
 import { DirectoryNode, findSpecificFile, readDir } from "../../../agent-tools/readDir";
-import { llmClient } from "../../../generation/client";
+import { ollamaLLMClient } from "../../../generation/client";
 import { SYSTEM_PROMPT } from "../../../generation/prompts/common";
 import { PLANNING_PROMPT } from "../../../generation/prompts/planning";
-import { DockerResponse, dockerResSchema, Phases, RequiredTool, ToolOutputType } from "../../../generation/schema";
+import { DockerResponse, LLMResponseType, ollamaDockerResSchema, Phases, RequiredTool, ToolOutputType } from "../../../generation/schema";
 import { toolRegistry, toolRegistryForPlanning } from "../../../generation/tool-registry";
 import { DockuState } from "../state";
 
 export const planner = async (state: typeof DockuState.State) => {
     try {
-        let nextPhase: Phases = "EXECUTOR"
+        console.log("[INFO] Planner node is started...")
+        let nextPhase: Phases = "GENERATOR"
 
         const userRequest = state?.userRequest
         if (!userRequest) {
@@ -34,7 +37,6 @@ export const planner = async (state: typeof DockuState.State) => {
             }
         }
 
-
         // ---> Propmt structuring
         // string to send to LLM
         const userRequestStr = JSON.stringify(userRequest, null, 2)
@@ -56,20 +58,9 @@ export const planner = async (state: typeof DockuState.State) => {
         `
 
         // tools data
-        let toolsOutputPrompt = "<ToolsOutput>\n"
-        for (let tool of toolsOutput) {
-            const formatOutput = `
-            Function name: ${tool.functionName}
-            Function metadata: ${JSON.stringify(tool.functionMetadata, null, 2)}
-            Output: ${JSON.stringify(tool.content, null, 2)}
-            Status: ${tool.status}
-            Error: ${tool.error.trim() === "" ? "None" : tool.error}
-            \n\n
-            `
+        let toolsOutputPrompt = toolsOutputPromptGen(toolsOutput)
 
-            toolsOutputPrompt += formatOutput
-        }
-        toolsOutputPrompt += "</ToolsOutput>"
+        // console.log("Break 1")
 
         // directory tree
         const directoryTreeObjPrompt = `
@@ -86,12 +77,12 @@ export const planner = async (state: typeof DockuState.State) => {
 
         // ---> LLM response strcture
         // const planningResponse = JSON.stringify(dockerResSchema(["requiredToolsToCall"]), null, 2)
-        const planningResponse = dockerResSchema(["requiredToolsToCall"])
+        const planningResponse = ollamaDockerResSchema(["requiredToolsToCall"])
 
         // ---> sending to LLM
         // request
-        const llmRes = await llmClient.generate({
-            model: MODEL,
+        const llmRes = await ollamaLLMClient.generate({
+            model: OLLAMA_MODEL,
             responseFormat: planningResponse,
             signal: AbortSignal.timeout(600000),
             systemPrompt: SYSTEM_PROMPT,
@@ -109,22 +100,20 @@ export const planner = async (state: typeof DockuState.State) => {
         }
 
         const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall
+        const llmResponseState: LLMResponseType = {
+            layer: "planning",
+            response: llmContent
+        }
 
-        // return state
-        let result: {
-            requiredTools: typeof requiredTools;
-            nextPhase: typeof nextPhase;
-            directoryTree?: typeof directoryTree;
-        } = {
+        console.log(JSON.stringify(requiredTools, null, 2))
+
+        console.log("[INFO] Planner node is done...")
+
+        return {
             requiredTools: requiredTools,
-            nextPhase: nextPhase
+            nextPhase: "GENERATOR",
+            llmResponse: [llmResponseState]
         }
-
-        if (state.currentPhase === "START") {
-            result["directoryTree"] = directoryTree
-        }
-
-        return result
     } catch (error) {
         throw new Error(`[ERROR] Error occurend in planning node: ${error}\n`)
     }

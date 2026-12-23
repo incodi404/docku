@@ -96,3 +96,37 @@ export const toolRegistryForPlanning = [
         }
     }
 ]
+
+export const toolRegistryForGeneration = [
+    {
+        functionName: "writeFile",
+        description: "Write a file to the specified path.",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {
+                    type: "string",
+                    description: "Absolute or relative path to the file."
+                },
+                content: {
+                    type: "string",
+                    description: "Content to write to the file."
+                }
+            },
+            required: ["path", "content"]
+        }
+    },
+    {
+        functionName: "writeDir",
+        description: "Write a directory to the specified path.",
+        parameters: {
+            type: "object",
+            properties: {
+                path: {
+                    type: "string",
+                    description: "Absolute or relative path to the file"
+                }
+            }
+        }
+    },
+]

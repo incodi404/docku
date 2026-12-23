@@ -1,7 +1,7 @@
 import z from "zod";
 import { RequiredFieldsInResponse } from "./types";
 
-export const dockerResSchema = (
+export const ollamaDockerResSchema = (
     required: RequiredFieldsInResponse
 ) => {
     return {
@@ -50,6 +50,74 @@ export const dockerResSchema = (
         },
         required: [...required, "explanation", "warnings"],
         additionalProperties: false,
+    };
+};
+
+// this is for groq
+export const groqDockerResSchema = (
+    required: RequiredFieldsInResponse
+) => {
+    return {
+        type: "json_schema" as const,
+        json_schema: {
+            name: "docker_response",
+            strict: false,
+            schema: {
+                type: "object",
+                properties: {
+                    reqType: {
+                        type: "string",
+                        enum: ["build", "error"],
+                        description: "Request type",
+                    },
+                    dockerfile: {
+                        type: "string",
+                    },
+                    dockerCompose: {
+                        type: "string",
+                    },
+                    commands: {
+                        type: "array",
+                        items: {
+                            type: "string",
+                        },
+                    },
+                    requiredToolsToCall: {
+                        type: "array",
+                        items: {
+                            type: "object",
+                            properties: {
+                                functionName: {
+                                    type: "string",
+                                },
+                                parameters: {
+                                    type: "object",
+                                    additionalProperties: true,
+                                },
+                            },
+                            required: [
+                                "functionName",
+                                "parameters",
+                            ],
+                            additionalProperties: false,
+                        },
+                        description:
+                            "Read the tool registry and return required tools with appropriate parameters.",
+                    },
+                    warnings: {
+                        type: "array",
+                        items: {
+                            type: "string",
+                        },
+                    },
+                },
+                required: [
+                    ...required,
+                    "warnings",
+                ],
+                additionalProperties: false,
+            },
+        },
     };
 };
 
@@ -114,6 +182,11 @@ export type ToolOutputType = {
 }
 
 export type Phases = "START" | "EXECUTOR" | "PLANNER" | "GENERATOR" | "END"
+
+export type LLMResponseType = {
+    layer: string,
+    response: DockerResponse
+}
 
 /**
  * 1. Planner

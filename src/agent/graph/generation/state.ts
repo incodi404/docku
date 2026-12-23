@@ -1,15 +1,18 @@
 import { Annotation } from "@langchain/langgraph";
-import { DockerReqType, DockerResponse, Phases, ProjectContextType, RequiredTool, ToolOutputType } from "../../generation/schema";
+import { DockerReqType, DockerResponse, LLMResponseType, Phases, ProjectContextType, RequiredTool, ToolOutputType } from "../../generation/schema";
 import { DirectoryNode } from "../../agent-tools/readDir";
 
 export const DockuState = Annotation.Root({
     userRequest: Annotation<DockerReqType>(),
 
     // raw response 
-    llmResponse: Annotation<{
-        layer: string,
-        response: DockerResponse
-    }>(),
+    llmResponse: Annotation<LLMResponseType[]>({
+        reducer: (current, update) => [
+            ...current,
+            ...update
+        ],
+        default: () => [],
+    }),
 
     // extracted
     requiredTools: Annotation<RequiredTool[]>(),
@@ -20,7 +23,10 @@ export const DockuState = Annotation.Root({
 
     // tool
     directoryTree: Annotation<DirectoryNode>(),
-    toolsOutput: Annotation<ToolOutputType[]>(),
+    toolsOutput: Annotation<ToolOutputType[]>({
+        value: (_, update) => update,
+        default: () => []
+    }),
 
     // next phase
     nextPhase: Annotation<Phases>(),
