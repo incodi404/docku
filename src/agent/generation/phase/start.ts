@@ -9,15 +9,15 @@ export const startDocku = async () => {
 
         // checking LLM
         const version: string = await ollamaLLMClient.checkLLMVersion()
-        console.log("[INFO] Local Inference Version: ", version)
+        console.log("ℹ️  [INFO] Local Inference Version: ", version)
 
         const cloudVersion: string = await cloudLLMClient.checkLLMVersion()
-        console.log("[INFO] Cloud Inference Version: ", cloudVersion)
+        console.log("ℹ️  [INFO] Cloud Inference Version: ", cloudVersion)
 
         // directory tree
         const directoryTree: DirectoryNode | null = await readDir(userReq.projectPath)
         if (!directoryTree) {
-            throw new Error("[ERROR] Directory tree creation has been failed")
+            throw new Error("❌ [ERROR] Directory tree creation has been failed")
         }
 
         const result = await dockuGraph.invoke({
@@ -25,10 +25,12 @@ export const startDocku = async () => {
             directoryTree: directoryTree
         })
 
+        console.log("✅ Docku has completed its work")
+
         // console.log(result)
         // console.log(userReq)
     } catch (error) {
-        console.error("[ERROR] Error starting Docku: \n", error);
+        console.error("❌ [ERROR] Error starting Docku: \n", error);
         process.exitCode = 1;
     }
 }

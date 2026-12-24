@@ -188,9 +188,11 @@ export type LLMResponseType = {
     response: DockerResponse
 }
 
-/**
- * 1. Planner
- * 2. Executor
- * 3. Generator
- * 4. Executor
- */
+export type DockerExecutionOutputType = {
+    command: string,
+    exitCode: number | null,
+    stdout: string;
+    stderr: string;
+    path: string;
+    processErr: string
+}

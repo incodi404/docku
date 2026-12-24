@@ -1,7 +1,7 @@
 import axios from "axios";
 import { LLMClient, LLMRequest, LLMResponse } from "./interfaces";
 import { LLM_Version, Models_List } from "./types";
-import { API_URL, GROQ_API_KEY, GROQ_API_URL } from "../constant";
+import { API_URL, GROQ_API_URL } from "../config";
 
 type llmMetadata = {
     isLLMRunning: boolean,
@@ -30,15 +30,15 @@ export class OllamaClient implements LLMClient {
         // validating
         if (!this.llmMetadata.isLLMRunning) {
             if (!this.llmMetadata.isModelExists) {
-                throw new Error("[ERROR] Couldn't reach to the inference server\n")
+                throw new Error("❌ [ERROR] Couldn't reach to the inference server\n")
             }
         }
 
         await this.#isModelExist(request.model)
         if (!this.llmMetadata.isModelExists) {
-            console.log("[INFO] Available models: ", this.llmMetadata.modelsList)
-            console.log("[INFO] Requested model: ", request.model)
-            throw new Error("[ERROR] Requested model does not exist\n")
+            console.log("ℹ️  [INFO] Available models: ", this.llmMetadata.modelsList)
+            console.log("ℹ️  [INFO] Requested model: ", request.model)
+            throw new Error("❌ [ERROR] Requested model does not exist\n")
         }
 
         // --->
@@ -82,7 +82,7 @@ export class OllamaClient implements LLMClient {
                 outputTokens: response?.eval_count || 0
             }
         } catch (error) {
-            console.log("[ERROR] Error occured in LLM call: ", error)
+            console.log("❌ [ERROR] Error occured in LLM call: ", error)
         }
     }
 
@@ -102,7 +102,7 @@ export class OllamaClient implements LLMClient {
 
             return version.version
         } catch (error) {
-            throw new Error(`[ERROR] Ollama is not running. Failed to fetch the version: ${String(error)}\n`)
+            throw new Error(`❌ [ERROR] Ollama is not running. Failed to fetch the version: ${String(error)}\n`)
         }
     }
 
@@ -130,7 +130,7 @@ export class OllamaClient implements LLMClient {
             // console.log("Existed: ", this.llmMetadata.isModelExists)
             // console.log("Model: ", this.llmMetadata.modelsList)
         } catch (error) {
-            throw new Error(`[ERROR] Failed to fetch models: ${String(error)}\n`)
+            throw new Error(`❌ [ERROR] Failed to fetch models: ${String(error)}\n`)
         }
     }
 }
@@ -149,7 +149,7 @@ export class GroqClient implements LLMClient {
     ): Promise<LLMResponse | undefined> {
 
         if (!this.apiKey) {
-            throw new Error("[ERROR] Groq API key is missing");
+            throw new Error("❌ [ERROR] Groq API key is missing");
         }
 
         const reqData = {
@@ -197,11 +197,11 @@ export class GroqClient implements LLMClient {
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 console.error(
-                    "[ERROR] Groq API error:",
+                    "❌ [ERROR] Groq API error:",
                     error.response?.data || error.message
                 );
             } else {
-                console.error("[ERROR] Error occurred in LLM call:", error);
+                console.error("❌ [ERROR] Error occurred in LLM call:", error);
             }
 
             throw error;
@@ -223,7 +223,7 @@ export class GroqClient implements LLMClient {
             return res.data.object || "list";
         } catch (error) {
             throw new Error(
-                `[ERROR] Failed to connect to Groq: ${String(error)}`
+                `❌ [ERROR] Failed to connect to Groq: ${String(error)}`
             );
         }
     }
@@ -246,7 +246,7 @@ export class GroqClient implements LLMClient {
 
         } catch (error) {
             throw new Error(
-                `[ERROR] Failed to fetch Groq models: ${String(error)}`
+                `❌ [ERROR] Failed to fetch Groq models: ${String(error)}`
             );
         }
     }

@@ -1,4 +1,4 @@
-import { GROQ_MODEL } from "../../../../constant"
+import { GROQ_MODEL } from "../../../../config"
 import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen"
 import { DirectoryNode } from "../../../agent-tools/readDir"
 import { cloudLLMClient } from "../../../generation/client"
@@ -10,7 +10,7 @@ import { RequiredFieldsInResponse } from "../../../generation/types"
 import { DockuState } from "../state"
 
 export const generator = async (state: typeof DockuState.State) => {
-    console.log("[INFO] Generator node is started...")
+    console.log("ℹ️  [INFO] Generator node is started.")
     try {
         const directoryTree: DirectoryNode | null = state.directoryTree || null
         const toolsOutput: ToolOutputType[] = state.toolsOutput
@@ -19,10 +19,10 @@ export const generator = async (state: typeof DockuState.State) => {
         const userRequest = state?.userRequest
 
         if (!userRequest) {
-            throw new Error("[ERROR] User request is missing in state\n")
+            throw new Error("❌ [ERROR] User request is missing in state\n")
         }
         if (!directoryTree) {
-            throw new Error("[ERROR] Directory tree not found\n")
+            throw new Error("❌ [ERROR] Directory tree not found\n")
         }
 
         // generate prompt
@@ -71,7 +71,7 @@ export const generator = async (state: typeof DockuState.State) => {
             let composeFilePrompt = `
             Docker Compose:
             ${composeFile.trim()}
-        `
+            `
 
             combinedPrompts += composeFilePrompt + "\n\n"
         }
@@ -92,6 +92,7 @@ export const generator = async (state: typeof DockuState.State) => {
         const generationResponse = groqDockerResSchema(requiredFieds)
 
         // ---> sending to LLM
+        console.log(`ℹ️  [INFO] Asking LLM to generate a docker config (${new Date().toLocaleTimeString("en-IN")})`)
         // request
         const llmRes = await cloudLLMClient.generate({
             model: GROQ_MODEL,
@@ -102,16 +103,16 @@ export const generator = async (state: typeof DockuState.State) => {
             temperature: 0.2
         })
 
+        console.log(`✅ [SUCCESS] File has been generated (${new Date().toLocaleTimeString("en-IN")})`)
+
         if (!llmRes || !llmRes.content) {
-            throw new Error("[ERROR] LLM response are empty")
+            throw new Error("❌ [ERROR] LLM response are empty")
         }
 
         const llmContent: DockerResponse = JSON.parse(llmRes.content)
         if (!llmContent.requiredToolsToCall) {
-            throw new Error("[ERROR] LLM didn't call any tool")
+            throw new Error("❌ [ERROR] LLM didn't call any tool")
         }
-
-        console.log(llmContent)
 
         const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall
         const llmResponseState: LLMResponseType = {
@@ -119,15 +120,24 @@ export const generator = async (state: typeof DockuState.State) => {
             response: llmContent
         }
 
-        console.log("[INFO] Generator node is done...")
+        // running docker as manual execution
+        requiredTools.push({
+            functionName: "dockerRun",
+            parameters: {
+                path: state.userRequest.projectPath,
+                cmd: "docker compose up --build"
+            },
+            description: ""
+        })
+
+        console.log("✅ [INFO] Generator node is done")
 
         return {
             requiredTools: requiredTools,
-            nextPhase: "END",
             llmResponse: [llmResponseState]
         }
 
     } catch (error) {
-        throw new Error(`[ERROR] Error occurend in generator node: ${error} \n`)
+        throw new Error(`❌ [ERROR] Error occurend in generator node: ${error} \n`)
     }
 }

@@ -67,7 +67,7 @@ export const readDir = async (path: string, filename?: string): Promise<Director
 
 export const findSpecificFile = (node: DirectoryNode, filename: string): boolean => {
     if (filename.trim() === "") {
-        throw new Error("[ERROR] Filename is required")
+        throw new Error("❌ [ERROR] Filename is required")
     }
 
     let isExist = false

@@ -15,7 +15,6 @@ builder
     .addEdge(START, "planner")
     .addEdge("planner", "executor")
     .addConditionalEdges("executor", (state) => {
-        console.log(state.nextPhase)
         if (state.nextPhase === "GENERATOR") return "generator";
         if (state.nextPhase === "END") return END;
         return "planner";

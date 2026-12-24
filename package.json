@@ -21,6 +21,7 @@
     "@langchain/langgraph": "^1.8.1",
     "axios": "^1.22.0",
     "commander": "^15.1.0",
+    "dotenv": "^18.0.10",
     "zod": "^4.6.7"
   }
 }

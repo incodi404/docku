@@ -28,6 +28,22 @@ export const DockuState = Annotation.Root({
         default: () => []
     }),
 
+    // error
+    isErrorOccurredAtExecution: Annotation<boolean>({
+        value: (_, update) => update,
+        default: () => false
+    }),
+
+    // retry
+    totalRetry: Annotation<number>({
+        value: (_, update) => update,
+        default: () => 0
+    }),
+    retryCounter: Annotation<number>({
+        value: (_, update) => update,
+        default: () => 0
+    }),
+
     // next phase
     nextPhase: Annotation<Phases>(),
     currentPhase: Annotation<Phases>(),
