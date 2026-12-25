@@ -20,3 +20,7 @@ export interface LLMClient {
     generate(request: LLMRequest): Promise<LLMResponse | undefined>
     checkLLMVersion(): Promise<string>;
 }
+
+export interface RateLimiter {
+    wait(): Promise<void>
+}

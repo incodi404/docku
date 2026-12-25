@@ -7,10 +7,10 @@ export const dockerRun = (cmd: string, path: string): Promise<DockerExecutionOut
         let cmdArr = cmd.split(" ")
 
         if (cmdArr[0] !== "docker") {
-            return reject(new Error("❌ [ERROR] Only docker command is allowed to run\n"))
+            return reject(new Error("❌  Only docker command is allowed to run\n"))
         }
         if (!validatePath(path)) {
-            return reject(new Error("❌ [ERROR] Path is invalid"))
+            return reject(new Error("❌  Path is invalid"))
         }
 
         // remove "docker" from the command

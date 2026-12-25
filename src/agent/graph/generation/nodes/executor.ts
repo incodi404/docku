@@ -8,14 +8,13 @@ import { DockerExecutionOutputType, Phases, ToolOutputType } from "../../../gene
 import { DockuState } from "../state";
 
 export const executor = async (state: typeof DockuState.State) => {
-    console.log("ℹ️  [INFO] Executor node is started.")
-    let nextPhase: Phases = "GENERATOR";
+    console.log("ℹ️   Executor node is started.")
+    let nextPhase: Phases = state.nextPhase; // phase is set in the previous node
 
     const requiredTools = state.requiredTools
+    // console.log("Required Tools: \n", requiredTools)
     if (requiredTools.length === 0) {
-        return {
-            errors: ["No tools are defined to call"]
-        }
+        throw new Error("❌  No tools are defined to call")
     }
 
     const totalTools = requiredTools.length
@@ -36,10 +35,10 @@ export const executor = async (state: typeof DockuState.State) => {
                     const path: string = tool.parameters["path"]
                     const content: string = tool.parameters["content"]
                     if (path.trim() === "" || content.trim() === "") {
-                        throw new Error("❌ [ERROR] Path and content are required parameters\n")
+                        throw new Error("❌  Path and content are required parameters\n")
                     }
 
-                    console.log("ℹ️  [INFO] Writing a file at ", path)
+                    console.log("ℹ️   Writing a file at ", path)
 
                     await toolWriteFile(path, content)
                 } catch (error) {
@@ -48,9 +47,9 @@ export const executor = async (state: typeof DockuState.State) => {
                         functionMetadata: tool.parameters,
                         functionName: tool.functionName,
                         status: "FAILED",
-                        error: `❌ [ERROR] Error writing a file: ${String(error)}`
+                        error: `❌  Error writing a file: ${String(error)}`
                     })
-                    throw new Error(`❌ [ERROR] Error writing a file: ${error}\n`)
+                    throw new Error(`❌  Error writing a file: ${error}\n`)
                 }
 
                 break
@@ -62,10 +61,10 @@ export const executor = async (state: typeof DockuState.State) => {
                     // ---> parameters
                     const path: string = tool.parameters["path"]
                     if (path.trim() === "" || !validatePath(path)) {
-                        throw new Error("❌ [ERROR] Path is required parameters\n")
+                        throw new Error("❌  Path is required parameters\n")
                     }
 
-                    console.log("ℹ️  [INFO] Reading a file at ", path)
+                    console.log("ℹ️   Reading a file at ", path)
 
                     const fileContent = await toolReadFile(path)
                     toolsOutputArr.push({
@@ -81,9 +80,9 @@ export const executor = async (state: typeof DockuState.State) => {
                         functionMetadata: tool.parameters,
                         functionName: tool.functionName,
                         status: "FAILED",
-                        error: `❌ [ERROR] Error reading a file: ${String(error)}`
+                        error: `❌  Error reading a file: ${String(error)}`
                     })
-                    throw new Error(`❌ [ERROR] Error reading a file: ${error}\n`)
+                    throw new Error(`❌  Error reading a file: ${error}\n`)
                 }
 
                 break
@@ -95,10 +94,10 @@ export const executor = async (state: typeof DockuState.State) => {
                     // ---> parameters
                     const path: string = tool.parameters["path"]
                     if (path.trim() === "") {
-                        throw new Error("❌ [ERROR] Path is required parameters\n")
+                        throw new Error("❌  Path is required parameters\n")
                     }
 
-                    console.log("ℹ️  [INFO] Writing a dir at ", path)
+                    console.log("ℹ️   Writing a dir at ", path)
 
                     await writeDir(path)
                 } catch (error) {
@@ -107,9 +106,9 @@ export const executor = async (state: typeof DockuState.State) => {
                         functionMetadata: tool.parameters,
                         functionName: tool.functionName,
                         status: "FAILED",
-                        error: `❌ [ERROR] Error write a dir: ${String(error)}`
+                        error: `❌  Error write a dir: ${String(error)}`
                     })
-                    throw new Error(`❌ [ERROR] Error writing a dir: ${error}\n`)
+                    throw new Error(`❌  Error writing a dir: ${error}\n`)
                 }
 
                 break
@@ -121,10 +120,10 @@ export const executor = async (state: typeof DockuState.State) => {
                     // ---> parameters
                     const path: string = tool.parameters["path"]
                     if (path.trim() === "" || !validatePath(path)) {
-                        throw new Error("❌ [ERROR] Path is required parameter\n")
+                        throw new Error("❌  Path is required parameter\n")
                     }
 
-                    console.log("ℹ️  [INFO] Reading a dir at ", path)
+                    console.log("ℹ️   Reading a dir at ", path)
 
                     const dirContent = await readDir(path)
                     toolsOutputArr.push({
@@ -134,17 +133,15 @@ export const executor = async (state: typeof DockuState.State) => {
                         status: "SUCCESS",
                         error: ""
                     })
-
-                    nextPhase = "END"
                 } catch (error) {
                     toolsOutputArr.push({
                         content: "",
                         functionMetadata: tool.parameters,
                         functionName: tool.functionName,
                         status: "FAILED",
-                        error: `❌ [ERROR] Error reading a dir: ${String(error)}`
+                        error: `❌  Error reading a dir: ${String(error)}`
                     })
-                    throw new Error(`❌ [ERROR] Error reading a dir: ${error}\n`)
+                    throw new Error(`❌  Error reading a dir: ${error}\n`)
                 }
 
                 break
@@ -155,15 +152,15 @@ export const executor = async (state: typeof DockuState.State) => {
                     // ---> parameters
                     const path: string = tool.parameters["path"]
                     if (path.trim() === "" || !validatePath(path)) {
-                        throw new Error("❌ [ERROR] Path is required parameter\n")
+                        throw new Error("❌  Path is required parameter\n")
                     }
 
                     const cmd: string = tool.parameters["cmd"]
                     if (path.trim() === "") {
-                        throw new Error("❌ [ERROR] Command is required\n")
+                        throw new Error("❌  Command is required\n")
                     }
 
-                    console.log("ℹ️  [INFO] Executing docker: ", cmd)
+                    console.log("ℹ️   Executing docker: ", cmd)
 
                     const executionOutput: DockerExecutionOutputType = await dockerRun(cmd, path)
                     const isErrored = executionOutput.exitCode === null || executionOutput.exitCode > 0 ? true : false
@@ -180,11 +177,10 @@ export const executor = async (state: typeof DockuState.State) => {
                         nextPhase = "PLANNER"
                         retryCounter += 1
 
-                        console.log("❌ [ERROR] Docker execution is failed")
-                        console.log("ℹ️  [INFO] Retrying: ", retryCounter)
+                        console.log("❌  Docker execution is failed")
+                        console.log("ℹ️   Retrying: ", retryCounter)
                     } else {
-                        nextPhase = "END"
-                        console.log("✅ [ERROR] Docker execution is successful")
+                        console.log("✅  Docker execution is successful")
                     }
 
                     isAnyErrorOccurred = isErrored
@@ -194,9 +190,9 @@ export const executor = async (state: typeof DockuState.State) => {
                         functionMetadata: tool.parameters,
                         functionName: tool.functionName,
                         status: "FAILED",
-                        error: `❌ [ERROR] Error running a docker: ${String(error)}`
+                        error: `❌  Error running a docker: ${String(error)}`
                     })
-                    throw new Error(`❌ [ERROR] Error running a docker: ${error}\n`)
+                    throw new Error(`❌  Error running a docker: ${error}\n`)
                 }
 
                 break
@@ -204,7 +200,7 @@ export const executor = async (state: typeof DockuState.State) => {
         }
     }
 
-    console.log("✅ [INFO] Executor node is done.")
+    console.log("✅  Executor node is done.")
 
     return {
         toolsOutput: toolsOutputArr,

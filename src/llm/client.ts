@@ -1,5 +1,5 @@
 import axios from "axios";
-import { LLMClient, LLMRequest, LLMResponse } from "./interfaces";
+import { LLMClient, LLMRequest, LLMResponse, RateLimiter } from "./interfaces";
 import { LLM_Version, Models_List } from "./types";
 import { API_URL, GROQ_API_URL } from "../config";
 
@@ -30,15 +30,15 @@ export class OllamaClient implements LLMClient {
         // validating
         if (!this.llmMetadata.isLLMRunning) {
             if (!this.llmMetadata.isModelExists) {
-                throw new Error("❌ [ERROR] Couldn't reach to the inference server\n")
+                throw new Error("❌  Couldn't reach to the inference server\n")
             }
         }
 
         await this.#isModelExist(request.model)
         if (!this.llmMetadata.isModelExists) {
-            console.log("ℹ️  [INFO] Available models: ", this.llmMetadata.modelsList)
-            console.log("ℹ️  [INFO] Requested model: ", request.model)
-            throw new Error("❌ [ERROR] Requested model does not exist\n")
+            console.log("ℹ️   Available models: ", this.llmMetadata.modelsList)
+            console.log("ℹ️   Requested model: ", request.model)
+            throw new Error("❌  Requested model does not exist\n")
         }
 
         // --->
@@ -82,7 +82,7 @@ export class OllamaClient implements LLMClient {
                 outputTokens: response?.eval_count || 0
             }
         } catch (error) {
-            console.log("❌ [ERROR] Error occured in LLM call: ", error)
+            console.log("❌  Error occured in LLM call: ", error)
         }
     }
 
@@ -102,7 +102,7 @@ export class OllamaClient implements LLMClient {
 
             return version.version
         } catch (error) {
-            throw new Error(`❌ [ERROR] Ollama is not running. Failed to fetch the version: ${String(error)}\n`)
+            throw new Error(`❌  Ollama is not running. Failed to fetch the version: ${String(error)}\n`)
         }
     }
 
@@ -130,7 +130,7 @@ export class OllamaClient implements LLMClient {
             // console.log("Existed: ", this.llmMetadata.isModelExists)
             // console.log("Model: ", this.llmMetadata.modelsList)
         } catch (error) {
-            throw new Error(`❌ [ERROR] Failed to fetch models: ${String(error)}\n`)
+            throw new Error(`❌  Failed to fetch models: ${String(error)}\n`)
         }
     }
 }
@@ -149,7 +149,7 @@ export class GroqClient implements LLMClient {
     ): Promise<LLMResponse | undefined> {
 
         if (!this.apiKey) {
-            throw new Error("❌ [ERROR] Groq API key is missing");
+            throw new Error("❌  Groq API key is missing");
         }
 
         const reqData = {
@@ -197,11 +197,11 @@ export class GroqClient implements LLMClient {
         } catch (error) {
             if (axios.isAxiosError(error)) {
                 console.error(
-                    "❌ [ERROR] Groq API error:",
+                    "❌  Groq API error:",
                     error.response?.data || error.message
                 );
             } else {
-                console.error("❌ [ERROR] Error occurred in LLM call:", error);
+                console.error("❌  Error occurred in LLM call:", error);
             }
 
             throw error;
@@ -223,7 +223,7 @@ export class GroqClient implements LLMClient {
             return res.data.object || "list";
         } catch (error) {
             throw new Error(
-                `❌ [ERROR] Failed to connect to Groq: ${String(error)}`
+                `❌  Failed to connect to Groq: ${String(error)}`
             );
         }
     }
@@ -246,8 +246,30 @@ export class GroqClient implements LLMClient {
 
         } catch (error) {
             throw new Error(
-                `❌ [ERROR] Failed to fetch Groq models: ${String(error)}`
+                `❌  Failed to fetch Groq models: ${String(error)}`
             );
         }
+    }
+}
+
+export class UniversalRateLimiter implements RateLimiter {
+    private lastRequest: number = 0
+    private reqPerMinute: number = 0
+
+    constructor(reqPerMinute: number) {
+        this.reqPerMinute = reqPerMinute
+    }
+
+    async wait(): Promise<void> {
+        const reqInterval = 60_000 / this.reqPerMinute // 60_000 means 60,000 ms = 1 min
+
+        const now = Date.now() // current time
+        const elapsed = now - this.lastRequest // gap between 2 req
+
+        if (elapsed < reqInterval) {
+            await new Promise(resolve => setTimeout(resolve, reqInterval - elapsed))
+        }
+
+        this.lastRequest = Date.now()
     }
 }

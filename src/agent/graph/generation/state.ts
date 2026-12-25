@@ -28,6 +28,9 @@ export const DockuState = Annotation.Root({
         default: () => []
     }),
 
+    // DOCKU.md
+    dockuMdFile: Annotation<string | null>(),
+
     // error
     isErrorOccurredAtExecution: Annotation<boolean>({
         value: (_, update) => update,
@@ -44,7 +47,7 @@ export const DockuState = Annotation.Root({
         default: () => 0
     }),
 
-    // next phase
+    // next phase for executor
     nextPhase: Annotation<Phases>(),
     currentPhase: Annotation<Phases>(),
 

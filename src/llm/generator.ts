@@ -16,7 +16,7 @@ export async function generateAgentData<T>(
     options: GenerateOptions
 ): Promise<T> {
     if (options.systemPrompt.trim() === "" && options.systemPrompt.trim() === "") {
-        throw new Error("❌ [ERROR] System prompt or user prompt, at least one prompt is required\n")
+        throw new Error("❌  System prompt or user prompt, at least one prompt is required\n")
     }
 
     const maxRetries = options.maxRetries === 0 ? 5 : options.maxRetries
@@ -39,7 +39,7 @@ export async function generateAgentData<T>(
 
             const output = res.content
             if (output.trim() === "") {
-                throw new Error("❌ [ERROR] LLM output generation has been failed\n")
+                throw new Error("❌  LLM output generation has been failed\n")
             }
 
             // parse the generation
@@ -47,20 +47,20 @@ export async function generateAgentData<T>(
             try {
                 parsedContent = JSON.parse(output)
             } catch (error) {
-                throw new Error("❌ [ERROR] LLM generated output parsing has been failed\n")
+                throw new Error("❌  LLM generated output parsing has been failed\n")
             }
 
             // validate parsed output
             const validatedOutput = schema.safeParse(parsedContent)
             if (!validatedOutput.success) {
-                throw new Error(`❌ [ERROR] Output validation is failed: ${validatedOutput.error}\n`)
+                throw new Error(`❌  Output validation is failed: ${validatedOutput.error}\n`)
             }
 
             return validatedOutput.data
         } catch (error) {
             // circuit break
             if (i >= maxRetries) {
-                throw new Error("❌ [ERROR] Failed to generate valid output agent\n")
+                throw new Error("❌  Failed to generate valid output agent\n")
             }
 
             // exponential backoff

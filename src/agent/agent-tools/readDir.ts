@@ -65,12 +65,12 @@ export const readDir = async (path: string, filename?: string): Promise<Director
     return projectStructure
 }
 
-export const findSpecificFile = (node: DirectoryNode, filename: string): boolean => {
+export const findSpecificFile = (node: DirectoryNode, filename: string): FileSystemNode | null => {
     if (filename.trim() === "") {
-        throw new Error("❌ [ERROR] Filename is required")
+        throw new Error("❌  Filename is required")
     }
 
-    let isExist = false
+    let isExist: FileSystemNode | null = null
     if (node.type === "directory") {
         for (let child = 0; child < node.children.length; child++) {
             let childNode = node.children[child]
@@ -78,7 +78,9 @@ export const findSpecificFile = (node: DirectoryNode, filename: string): boolean
             if (childNode.type === "directory") {
                 isExist = findSpecificFile(childNode, filename)
             } else {
-                isExist = childNode.name === filename
+                if (childNode.name === filename) {
+                    isExist = childNode
+                }
             }
 
             if (isExist) {

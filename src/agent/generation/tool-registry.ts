@@ -111,7 +111,24 @@ export const toolRegistryForPlanning = [
                 }
             }
         }
-    }
+    },
+    // {
+    //     functionName: "dockerRun",
+    //     description: "Execute docker commands",
+    //     parameters: {
+    //         type: "object",
+    //         properties: {
+    //             path: {
+    //                 type: "string",
+    //                 description: "Project directory path"
+    //             },
+    //             cmd: {
+    //                 type: "string",
+    //                 description: "Command that will be executed"
+    //             }
+    //         }
+    //     }
+    // }
 ]
 
 export const toolRegistryForGeneration = [

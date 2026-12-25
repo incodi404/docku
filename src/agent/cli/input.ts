@@ -54,20 +54,20 @@ class UserInputCLI implements UserInput {
         this.commanderCli.parse(process.argv);
 
         if (!validatedProjectPath || !validatedProjectType || !validatedRequirements) {
-            throw new Error("❌ [ERROR] Failed to parse CLI input\n");
+            throw new Error("❌  Failed to parse CLI input\n");
         }
 
         // Ensure validatedProjectPath is assigned a value before using it
         if (!validatePath(validatedProjectPath)) {
-            throw new Error("❌ [ERROR] Project path is not assigned\n");
+            throw new Error("❌  Project path is not assigned\n");
         }
 
         if (!["node", "golang"].includes(validatedProjectType)) {
-            throw new Error("❌ [ERROR] Invalid project type\n");
+            throw new Error("❌  Invalid project type\n");
         }
 
         if (!validatedRequirements.dockerCompose && !validatedRequirements.dockerfile) {
-            throw new Error("❌ [ERROR] At least one of docker file or docker-compose file is required\n");
+            throw new Error("❌  At least one of docker file or docker-compose file is required\n");
         }
 
         return {

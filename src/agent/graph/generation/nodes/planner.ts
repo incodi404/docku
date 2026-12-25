@@ -2,6 +2,7 @@
 import { OLLAMA_MODEL } from "../../../../config";
 import { OllamaClient } from "../../../../llm/client";
 import { LLMResponse } from "../../../../llm/interfaces";
+import { dockuFilePromptGen } from "../../../../utils/dockuFilePromptGen";
 import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen";
 import { DirectoryNode, findSpecificFile, readDir } from "../../../agent-tools/readDir";
 import { ollamaLLMClient } from "../../../generation/client";
@@ -13,12 +14,12 @@ import { DockuState } from "../state";
 
 export const planner = async (state: typeof DockuState.State) => {
     try {
-        console.log("ℹ️  [INFO] Planner node is started")
+        console.log("ℹ️   Planner node is started")
         let nextPhase: Phases = "GENERATOR"
 
         const userRequest = state?.userRequest
         if (!userRequest) {
-            throw new Error("❌ [ERROR] User request is missing in state\n")
+            throw new Error("❌  User request is missing in state\n")
         }
 
         // getting directory tree
@@ -26,14 +27,14 @@ export const planner = async (state: typeof DockuState.State) => {
         let directoryTree: DirectoryNode | null = state.directoryTree || null;
 
         if (!directoryTree) {
-            throw new Error("❌ [ERROR] Directory tree is required\n")
+            throw new Error("❌  Directory tree is required\n")
         }
 
         // Check: If user asks for compose.yml, check if the folder structure has Dockerfile or not
         if (userRequest.requirements.dockerCompose) {
             const isComposeFileExist = findSpecificFile(directoryTree, "Dockerfile")
             if (!isComposeFileExist) {
-                throw new Error("❌ [ERROR] Not a single Dockerfile found\n")
+                throw new Error("❌  Not a single Dockerfile found\n")
             }
         }
 
@@ -67,8 +68,15 @@ export const planner = async (state: typeof DockuState.State) => {
         </DirectoryTreeObj>
         `
 
+        // DOCKU.md
+        const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")
+
         // combine both
-        const combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n" + directoryTreeObjPrompt
+        let combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n" + directoryTreeObjPrompt + "\n\n"
+
+        if (userRequest.requirements.dockerCompose) {
+            combinedPrompts += dockuMdFile + "\n\n"
+        }
 
         // combined prompt
         const structuredUserPrompt = state.isErrorOccurredAtExecution ? ERR_RESOLVE_PLANNING_PROMPT(combinedPrompts) : PLANNING_PROMPT(combinedPrompts)
@@ -78,7 +86,7 @@ export const planner = async (state: typeof DockuState.State) => {
         const planningResponse = ollamaDockerResSchema(["requiredToolsToCall"])
 
         // ---> sending to LLM
-        console.log(`ℹ️  [INFO] Asking LLM to generate a plan (${new Date().toLocaleTimeString("en-IN")})`)
+        console.log(`ℹ️   Asking LLM to generate a plan (${new Date().toLocaleTimeString("en-IN")})`)
         // request
         const llmRes = await ollamaLLMClient.generate({
             model: OLLAMA_MODEL,
@@ -89,15 +97,15 @@ export const planner = async (state: typeof DockuState.State) => {
             temperature: 0.2
         })
 
-        console.log(`✅ [SUCCESS] Plan has been created (${new Date().toLocaleTimeString("en-IN")})`)
+        console.log(`✅  Plan has been created (${new Date().toLocaleTimeString("en-IN")})`)
 
         if (!llmRes || !llmRes.content) {
-            throw new Error("❌ [ERROR] LLM response are empty")
+            throw new Error("❌  LLM response are empty")
         }
 
         const llmContent: DockerResponse = JSON.parse(llmRes.content)
         if (!llmContent.requiredToolsToCall) {
-            throw new Error("❌ [ERROR] LLM didn't call any tool")
+            throw new Error("❌  LLM didn't call any tool")
         }
 
         const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall
@@ -108,13 +116,14 @@ export const planner = async (state: typeof DockuState.State) => {
 
         // console.log(JSON.stringify(requiredTools, null, 2))
 
-        console.log("✅ [SUCCESS] Planner node is done.")
+        console.log("✅  Planner node is done.")
 
         return {
             requiredTools: requiredTools,
-            llmResponse: [llmResponseState]
+            llmResponse: [llmResponseState],
+            nextPhase
         }
     } catch (error) {
-        throw new Error(`❌ [ERROR] Error occurend in planning node: ${error}\n`)
+        throw new Error(`❌  Error occurend in planning node: ${error}\n`)
     }
 }
