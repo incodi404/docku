@@ -112,6 +112,6 @@ export const formatTree = (node: DirectoryNode, prefix: string = "", depth: numb
 
 // readDir(process.argv[2], "docku").then(projectStructure => {
 //     if (projectStructure) {
-//         console.log(findSpecificFile(projectStructure, "executort.ts"))
+//         console.log(formatTree(projectStructure, "", 0))
 //     }
 // })

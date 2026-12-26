@@ -1,10 +1,12 @@
 import { GROQ_MODEL } from "../../../../config"
 import { dockuFilePromptGen } from "../../../../utils/dockuFilePromptGen"
 import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen"
+import { responseValidator } from "../../../agent-runtime/response.validator"
+import { toolValidator } from "../../../agent-runtime/tool.validator"
 import { DirectoryNode } from "../../../agent-tools/readDir"
 import { cloudLLMClient, cloudRateLimitter } from "../../../generation/client"
 import { SYSTEM_PROMPT } from "../../../generation/prompts/common"
-import { GENERATE_PROMPT } from "../../../generation/prompts/generate"
+import { GENERATE_PROMPT, generatePromptGen } from "../../../generation/prompts/generate"
 import { DockerResponse, groqDockerResSchema, LLMResponseType, RequiredTool, ToolOutputType } from "../../../generation/schema"
 import { toolRegistryForGeneration } from "../../../generation/tool-registry"
 import { RequiredFieldsInResponse } from "../../../generation/types"
@@ -14,9 +16,6 @@ export const generator = async (state: typeof DockuState.State) => {
     console.log("ℹ️   Generator node is started.")
     try {
         const directoryTree: DirectoryNode | null = state.directoryTree || null
-        const toolsOutput: ToolOutputType[] = state.toolsOutput
-        const dockerfile: string = state?.generationResponse?.dockerfile || ""
-        const composeFile: string = state?.generationResponse?.composeFile || ""
         const userRequest = state?.userRequest
 
         if (!userRequest) {
@@ -26,66 +25,8 @@ export const generator = async (state: typeof DockuState.State) => {
             throw new Error("❌  Directory tree not found\n")
         }
 
-        // generate prompt
-        const toolsOutputPrompt = toolsOutputPromptGen(toolsOutput)
-
-        // ---> Propmt structuring
-        // string to send to LLM
-        const userRequestStr = JSON.stringify(userRequest)
-
-        // user req data prompt
-        const userReqdataPrompt = `
-        <UserRequest>
-            ${userRequestStr}
-        </UserRequest>
-        `
-
-        // directory tree
-        const directoryTreeObjPrompt = `
-        <DirectoryTreeObj>
-            ${JSON.stringify(directoryTree)}
-        </DirectoryTreeObj>
-        `
-
-        // tools-registry
-        const toolsRegistryStr = JSON.stringify(toolRegistryForGeneration)
-
-        const toolRegistryPrompt = `
-        <ToolsRegistry>
-            ${toolsRegistryStr}
-        </ToolsRegistry>`
-
-        // DOCKU.md
-        const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")
-
-        // final prompt
-        let combinedPrompts = userReqdataPrompt + "\n\n" + directoryTreeObjPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n"
-
-        if (userRequest.requirements.dockerCompose) {
-            combinedPrompts += dockuMdFile + "\n\n"
-        }
-
-        // conditional propmt
-        if (dockerfile.trim() !== "") {
-            let dockerfilePrompt = `
-            Dockerfile:
-            ${dockerfile.trim()}
-            `
-
-            combinedPrompts += dockerfilePrompt + "\n\n"
-        }
-
-        if (composeFile.trim() !== "") {
-            let composeFilePrompt = `
-            Docker Compose:
-            ${composeFile.trim()}
-            `
-
-            combinedPrompts += composeFilePrompt + "\n\n"
-        }
-
         // combined prompt
-        const structuredUserPrompt = GENERATE_PROMPT(combinedPrompts)
+        const structuredUserPrompt = generatePromptGen(state)
 
         // ---> LLM response strcture
         // const planningResponse = JSON.stringify(dockerResSchema(["requiredToolsToCall"]), null, 2)
@@ -125,6 +66,14 @@ export const generator = async (state: typeof DockuState.State) => {
         const llmContent: DockerResponse = JSON.parse(llmRes.content)
         if (!llmContent.requiredToolsToCall) {
             throw new Error("❌  LLM didn't call any tool")
+        }
+
+        // response validator
+        const responseValidatorResult = responseValidator(llmContent)
+        console.log("Response validator: ", responseValidatorResult)
+        if (llmContent.requiredToolsToCall) {
+            const toolValidatorResult = toolValidator(llmContent.requiredToolsToCall, toolRegistryForGeneration)
+            console.log("Tool validator: ", toolValidatorResult)
         }
 
         const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall

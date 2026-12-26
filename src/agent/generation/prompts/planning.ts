@@ -1,3 +1,10 @@
+import { dockuFilePromptGen } from "../../../utils/dockuFilePromptGen";
+import { toolsOutputPromptGen } from "../../../utils/toolsOutputPromptGen";
+import { DirectoryNode } from "../../agent-tools/readDir";
+import { DockuState } from "../../graph/generation/state";
+import { DockerReqType, ToolOutputType } from "../schema";
+import { toolRegistryForPlanning } from "../tool-registry";
+
 // Role: User
 export const PLANNING_PROMPT = (data: string) => `
 Generate a production-grade Docker configuration for the given project.
@@ -94,3 +101,57 @@ export const ERR_RESOLVE_PLANNING_PROMPT = (data: string) => `
 
     ${data.trim()}
 `;
+
+export const planningPromptGen = (
+    state: typeof DockuState.State
+): string => {
+    // getting directory tree
+    const toolsOutput: ToolOutputType[] = state.toolsOutput
+    let directoryTree: DirectoryNode | null = state.directoryTree || null;
+    const userRequest = state?.userRequest
+
+    // ---> Propmt structuring
+    // string to send to LLM
+    const userRequestStr = JSON.stringify(userRequest, null, 2)
+
+    // user req data prompt
+    const dataPrompt = `
+            <UserRequest>
+                ${userRequestStr}
+            </UserRequest>
+            `
+
+    // tools-registry
+    const toolsRegistryStr = JSON.stringify(toolRegistryForPlanning, null, 2)
+
+    const toolRegistryPrompt = `
+        <ToolsRegistry>
+            ${toolsRegistryStr}
+        </ToolsRegistry>
+        `
+
+    // tools data
+    let toolsOutputPrompt = toolsOutputPromptGen(toolsOutput)
+
+    // directory tree
+    const directoryTreeObjPrompt = `
+        <DirectoryTreeObj>
+            ${JSON.stringify(directoryTree, null, 2)}
+        </DirectoryTreeObj>
+        `
+
+    // DOCKU.md
+    const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")
+
+    // combine both
+    let combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n" + directoryTreeObjPrompt + "\n\n"
+
+    if (userRequest.requirements.dockerCompose) {
+        combinedPrompts += dockuMdFile + "\n\n"
+    }
+
+    // combined prompt
+    const structuredUserPrompt = state.isErrorOccurredAtExecution ? ERR_RESOLVE_PLANNING_PROMPT(combinedPrompts) : PLANNING_PROMPT(combinedPrompts)
+
+    return structuredUserPrompt
+}

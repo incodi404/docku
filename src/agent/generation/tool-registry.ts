@@ -1,4 +1,21 @@
-export const toolRegistry = [
+// for LLM
+import { z } from "zod"
+import { RequiredTool } from "./schema"
+
+export type Tool = {
+    functionName: string,
+    description: string,
+    parameters: {
+        type: string,
+        properties: Record<string, {
+            type: string,
+            description: string
+        }>,
+        required: string[]
+    }
+}
+
+export const toolRegistry: Tool[] = [
     {
         functionName: "writeFile",
         description: "Write a file to the specified path.",
@@ -41,8 +58,9 @@ export const toolRegistry = [
                     type: "string",
                     description: "Absolute or relative path to the file"
                 }
-            }
-        }
+            },
+            required: ["path"]
+        },
     },
     {
         functionName: "readDir",
@@ -53,12 +71,9 @@ export const toolRegistry = [
                 path: {
                     type: "string",
                     description: "Absolute or relative path to the file"
-                },
-                recursive: {
-                    type: "boolean",
-                    description: "Whether to read the directory"
                 }
-            }
+            },
+            required: ["path"]
         }
     },
     {
@@ -75,12 +90,13 @@ export const toolRegistry = [
                     type: "string",
                     description: "Command that will be executed"
                 }
-            }
+            },
+            required: ["path", "cmd"]
         }
     }
 ]
 
-export const toolRegistryForPlanning = [
+export const toolRegistryForPlanning: Tool[] = [
     {
         functionName: "readFile",
         description: "Read the contents of a file from the specified",
@@ -104,34 +120,14 @@ export const toolRegistryForPlanning = [
                 path: {
                     type: "string",
                     description: "Absolute or relative path to the file"
-                },
-                recursive: {
-                    type: "boolean",
-                    description: "Whether to read the directory"
                 }
-            }
+            },
+            required: ["path"]
         }
     },
-    // {
-    //     functionName: "dockerRun",
-    //     description: "Execute docker commands",
-    //     parameters: {
-    //         type: "object",
-    //         properties: {
-    //             path: {
-    //                 type: "string",
-    //                 description: "Project directory path"
-    //             },
-    //             cmd: {
-    //                 type: "string",
-    //                 description: "Command that will be executed"
-    //             }
-    //         }
-    //     }
-    // }
 ]
 
-export const toolRegistryForGeneration = [
+export const toolRegistryForGeneration: Tool[] = [
     {
         functionName: "writeFile",
         description: "Write a file to the specified path.",
@@ -160,8 +156,9 @@ export const toolRegistryForGeneration = [
                     type: "string",
                     description: "Absolute or relative path to the file"
                 }
-            }
-        }
+            },
+            required: ["path"]
+        },
     },
     {
         functionName: "dockerRun",
@@ -177,7 +174,49 @@ export const toolRegistryForGeneration = [
                     type: "string",
                     description: "Command that will be executed"
                 }
-            }
+            },
+            required: ["path", "cmd"]
         }
     }
 ]
+
+// validator
+export const getToolRegistryValidator = (toolRegistry: Tool[]): Record<string, z.ZodType> => {
+    let registryObj: Record<string, z.ZodType> = {}
+
+    for (let tool of toolRegistry) {
+        const name = tool.functionName
+        const shape: Record<string, z.ZodType> = {};
+
+        for (const [key, value] of Object.entries(tool.parameters.properties)) {
+            let fieldSchema: z.ZodType;
+
+            switch (value.type) {
+                case "string":
+                    fieldSchema = z.string().min(1, "This field is required");
+                    break;
+
+                case "number":
+                    fieldSchema = z.number();
+                    break;
+
+                case "boolean":
+                    fieldSchema = z.boolean();
+                    break;
+
+                default:
+                    fieldSchema = z.unknown();
+            }
+
+            if (!tool.parameters.required.includes(key)) {
+                fieldSchema = fieldSchema.optional();
+            }
+
+            shape[key] = fieldSchema;
+        }
+
+        registryObj[name] = z.object(shape).strict();
+    }
+
+    return registryObj
+}

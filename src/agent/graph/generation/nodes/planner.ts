@@ -1,14 +1,16 @@
 
-import { OLLAMA_MODEL } from "../../../../config";
+import { GROQ_MODEL, OLLAMA_MODEL } from "../../../../config";
 import { OllamaClient } from "../../../../llm/client";
 import { LLMResponse } from "../../../../llm/interfaces";
 import { dockuFilePromptGen } from "../../../../utils/dockuFilePromptGen";
 import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen";
+import { responseValidator } from "../../../agent-runtime/response.validator";
+import { toolValidator } from "../../../agent-runtime/tool.validator";
 import { DirectoryNode, findSpecificFile, readDir } from "../../../agent-tools/readDir";
-import { ollamaLLMClient } from "../../../generation/client";
+import { cloudLLMClient, cloudRateLimitter, ollamaLLMClient } from "../../../generation/client";
 import { SYSTEM_PROMPT } from "../../../generation/prompts/common";
-import { ERR_RESOLVE_PLANNING_PROMPT, PLANNING_PROMPT } from "../../../generation/prompts/planning";
-import { DockerResponse, LLMResponseType, ollamaDockerResSchema, Phases, RequiredTool, ToolOutputType } from "../../../generation/schema";
+import { ERR_RESOLVE_PLANNING_PROMPT, PLANNING_PROMPT, planningPromptGen } from "../../../generation/prompts/planning";
+import { DockerResponse, groqDockerResSchema, LLMResponseType, ollamaDockerResSchema, Phases, RequiredTool, ToolOutputType } from "../../../generation/schema";
 import { toolRegistry, toolRegistryForPlanning } from "../../../generation/tool-registry";
 import { DockuState } from "../state";
 
@@ -40,62 +42,35 @@ export const planner = async (state: typeof DockuState.State) => {
 
         // ---> Propmt structuring
         // string to send to LLM
-        const userRequestStr = JSON.stringify(userRequest, null, 2)
+        const structuredUserPrompt = planningPromptGen(state)
 
-        // user req data prompt
-        const dataPrompt = `
-        <UserRequest>
-            ${userRequestStr}
-        </UserRequest>
-        `
-
-        // tools-registry
-        const toolsRegistryStr = JSON.stringify(toolRegistryForPlanning, null, 2)
-
-        const toolRegistryPrompt = `
-        <ToolsRegistry>
-            ${toolsRegistryStr}
-        </ToolsRegistry>
-        `
-
-        // tools data
-        let toolsOutputPrompt = toolsOutputPromptGen(toolsOutput)
-
-        // directory tree
-        const directoryTreeObjPrompt = `
-        <DirectoryTreeObj>
-            ${JSON.stringify(directoryTree, null, 2)}
-        </DirectoryTreeObj>
-        `
-
-        // DOCKU.md
-        const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")
-
-        // combine both
-        let combinedPrompts = dataPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n" + directoryTreeObjPrompt + "\n\n"
-
-        if (userRequest.requirements.dockerCompose) {
-            combinedPrompts += dockuMdFile + "\n\n"
-        }
-
-        // combined prompt
-        const structuredUserPrompt = state.isErrorOccurredAtExecution ? ERR_RESOLVE_PLANNING_PROMPT(combinedPrompts) : PLANNING_PROMPT(combinedPrompts)
+        // rate limiting
+        await cloudRateLimitter.wait()
 
         // ---> LLM response strcture
         // const planningResponse = JSON.stringify(dockerResSchema(["requiredToolsToCall"]), null, 2)
-        const planningResponse = ollamaDockerResSchema(["requiredToolsToCall"])
+        const ollamaPlanningResponse = ollamaDockerResSchema(["requiredToolsToCall"])
+        // const groqPlanningResponse = groqDockerResSchema(["requiredToolsToCall"])
 
         // ---> sending to LLM
         console.log(`ℹ️   Asking LLM to generate a plan (${new Date().toLocaleTimeString("en-IN")})`)
         // request
         const llmRes = await ollamaLLMClient.generate({
             model: OLLAMA_MODEL,
-            responseFormat: planningResponse,
+            responseFormat: ollamaPlanningResponse,
             signal: AbortSignal.timeout(600000),
             systemPrompt: SYSTEM_PROMPT,
             userPrompt: structuredUserPrompt,
             temperature: 0.2
         })
+        // const llmRes = await cloudLLMClient.generate({
+        //     model: GROQ_MODEL,
+        //     responseFormat: groqPlanningResponse,
+        //     signal: AbortSignal.timeout(600000),
+        //     systemPrompt: SYSTEM_PROMPT,
+        //     userPrompt: structuredUserPrompt,
+        //     temperature: 0.2
+        // })
 
         console.log(`✅  Plan has been created (${new Date().toLocaleTimeString("en-IN")})`)
 
@@ -104,6 +79,15 @@ export const planner = async (state: typeof DockuState.State) => {
         }
 
         const llmContent: DockerResponse = JSON.parse(llmRes.content)
+
+        // response validator
+        const responseValidatorResult = responseValidator(llmContent)
+        console.log("Response validator: ", responseValidatorResult)
+        if (llmContent.requiredToolsToCall) {
+            const toolValidatorResult = toolValidator(llmContent.requiredToolsToCall, toolRegistryForPlanning)
+            console.log("Tool validator: ", toolValidatorResult)
+        }
+
         if (!llmContent.requiredToolsToCall) {
             throw new Error("❌  LLM didn't call any tool")
         }

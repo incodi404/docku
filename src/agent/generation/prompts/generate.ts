@@ -1,3 +1,10 @@
+import { dockuFilePromptGen } from "../../../utils/dockuFilePromptGen"
+import { toolsOutputPromptGen } from "../../../utils/toolsOutputPromptGen"
+import { DirectoryNode } from "../../agent-tools/readDir"
+import { DockuState } from "../../graph/generation/state"
+import { ToolOutputType } from "../schema"
+import { toolRegistryForGeneration } from "../tool-registry"
+
 // Role: User
 export const GENERATE_PROMPT = (data: string) => {
     return `
@@ -76,4 +83,76 @@ export const GENERATE_PROMPT = (data: string) => {
 
         ${data}
     `
-} 
+}
+
+export const generatePromptGen = (
+    state: typeof DockuState.State
+): string => {
+    const directoryTree: DirectoryNode | null = state.directoryTree || null
+    const toolsOutput: ToolOutputType[] = state.toolsOutput
+    const dockerfile: string = state?.generationResponse?.dockerfile || ""
+    const composeFile: string = state?.generationResponse?.composeFile || ""
+    const userRequest = state?.userRequest
+
+    // ---> Propmt structuring
+    // string to send to LLM
+    const userRequestStr = JSON.stringify(userRequest)
+
+    // generate prompt
+    const toolsOutputPrompt = toolsOutputPromptGen(toolsOutput)
+
+    // user req data prompt
+    const userReqdataPrompt = `
+        <UserRequest>
+            ${userRequestStr}
+        </UserRequest>
+        `
+
+    // directory tree
+    const directoryTreeObjPrompt = `
+        <DirectoryTreeObj>
+            ${JSON.stringify(directoryTree)}
+        </DirectoryTreeObj>
+        `
+    // tools-registry
+    const toolsRegistryStr = JSON.stringify(toolRegistryForGeneration)
+
+    const toolRegistryPrompt = `
+            <ToolsRegistry>
+                ${toolsRegistryStr}
+            </ToolsRegistry>`
+
+    // DOCKU.md
+    const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")
+
+    // final prompt
+    let combinedPrompts = userReqdataPrompt + "\n\n" + directoryTreeObjPrompt + "\n\n" + toolRegistryPrompt + "\n\n" + toolsOutputPrompt + "\n\n"
+
+    if (userRequest.requirements.dockerCompose) {
+        combinedPrompts += dockuMdFile + "\n\n"
+    }
+
+    // conditional propmt
+    if (dockerfile.trim() !== "") {
+        let dockerfilePrompt = `
+            Dockerfile:
+            ${dockerfile.trim()}
+            `
+
+        combinedPrompts += dockerfilePrompt + "\n\n"
+    }
+
+    if (composeFile.trim() !== "") {
+        let composeFilePrompt = `
+            Docker Compose:
+            ${composeFile.trim()}
+            `
+
+        combinedPrompts += composeFilePrompt + "\n\n"
+    }
+
+    // combined prompt
+    const structuredUserPrompt = GENERATE_PROMPT(combinedPrompts)
+
+    return structuredUserPrompt
+}
