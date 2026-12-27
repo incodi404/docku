@@ -14,4 +14,4 @@ if (!apiKey) {
 export const cloudLLMClient = new GroqClient(apiKey)
 
 // ---> Initializing rate limitter
-export const cloudRateLimitter = new UniversalRateLimiter(8)
+export const cloudRateLimitter = new UniversalRateLimiter(3)

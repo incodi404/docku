@@ -33,6 +33,7 @@ export const GENERATE_PROMPT = (data: string) => {
         - Use same file content for dockerCompose/dockerfile field and content of create file tool.
         - Use proper line break and indentation on the file content so the file creation would be easy.
         - In case of generating docker-compose file, Read and analyze existing Dockerfile(s) (if available) and generate docker-compose based on that.
+        - Do not put HEALTHCHECK in Dockerfile. Put HEALTHCHECK only on docker-compose file.
 
         Tools Calling:
         - You MUST use tools from the tools-registry to execute any action.
@@ -103,24 +104,25 @@ export const generatePromptGen = (
 
     // user req data prompt
     const userReqdataPrompt = `
-        <UserRequest>
-            ${userRequestStr}
-        </UserRequest>
-        `
+    <UserRequest>
+    ${userRequestStr}
+    </UserRequest>
+    `
 
     // directory tree
     const directoryTreeObjPrompt = `
-        <DirectoryTreeObj>
-            ${JSON.stringify(directoryTree)}
-        </DirectoryTreeObj>
-        `
+    <DirectoryTreeObj>
+    ${JSON.stringify(directoryTree)}
+    </DirectoryTreeObj>
+    `
+
     // tools-registry
     const toolsRegistryStr = JSON.stringify(toolRegistryForGeneration)
 
     const toolRegistryPrompt = `
-            <ToolsRegistry>
-                ${toolsRegistryStr}
-            </ToolsRegistry>`
+    <ToolsRegistry>
+    ${toolsRegistryStr}
+    </ToolsRegistry>`
 
     // DOCKU.md
     const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")
@@ -135,18 +137,18 @@ export const generatePromptGen = (
     // conditional propmt
     if (dockerfile.trim() !== "") {
         let dockerfilePrompt = `
-            Dockerfile:
-            ${dockerfile.trim()}
-            `
+        Dockerfile:
+        ${dockerfile.trim()}
+        `
 
         combinedPrompts += dockerfilePrompt + "\n\n"
     }
 
     if (composeFile.trim() !== "") {
         let composeFilePrompt = `
-            Docker Compose:
-            ${composeFile.trim()}
-            `
+        Docker Compose:
+        ${composeFile.trim()}
+        `
 
         combinedPrompts += composeFilePrompt + "\n\n"
     }

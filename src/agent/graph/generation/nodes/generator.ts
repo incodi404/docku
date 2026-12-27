@@ -1,13 +1,14 @@
-import { GROQ_MODEL } from "../../../../config"
+import { GENERATOR_NODE_LLM, GROQ_MODEL } from "../../../../config"
 import { dockuFilePromptGen } from "../../../../utils/dockuFilePromptGen"
 import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen"
+import { agentLLMCall } from "../../../agent-runtime/agentCall"
 import { responseValidator } from "../../../agent-runtime/response.validator"
 import { toolValidator } from "../../../agent-runtime/tool.validator"
 import { DirectoryNode } from "../../../agent-tools/readDir"
 import { cloudLLMClient, cloudRateLimitter } from "../../../generation/client"
 import { SYSTEM_PROMPT } from "../../../generation/prompts/common"
 import { GENERATE_PROMPT, generatePromptGen } from "../../../generation/prompts/generate"
-import { DockerResponse, groqDockerResSchema, LLMResponseType, RequiredTool, ToolOutputType } from "../../../generation/schema"
+import { DockerResponse, groqDockerResSchema, LLMResponseType, ollamaDockerResSchema, RequiredTool, ToolOutputType } from "../../../generation/schema"
 import { toolRegistryForGeneration } from "../../../generation/tool-registry"
 import { RequiredFieldsInResponse } from "../../../generation/types"
 import { DockuState } from "../state"
@@ -29,51 +30,34 @@ export const generator = async (state: typeof DockuState.State) => {
         const structuredUserPrompt = generatePromptGen(state)
 
         // ---> LLM response strcture
-        // const planningResponse = JSON.stringify(dockerResSchema(["requiredToolsToCall"]), null, 2)
         let requiredFieds: RequiredFieldsInResponse = ["requiredToolsToCall"]
-        if (userRequest.requirements.dockerCompose) {
-            requiredFieds.push("dockerCompose")
+
+        let responseFormat: object;
+
+        // choosing response format
+        switch (GENERATOR_NODE_LLM) {
+            case "GROQ": {
+                responseFormat = groqDockerResSchema(requiredFieds)
+                break
+            }
+
+            case "OLLAMA": {
+                responseFormat = ollamaDockerResSchema(requiredFieds)
+                break
+            }
         }
-        if (userRequest.requirements.dockerfile) {
-            requiredFieds.push("dockerfile")
-        }
-
-        // console.log(structuredUserPrompt)
-
-        const generationResponse = groqDockerResSchema(requiredFieds)
-
-        // rate limiting
-        await cloudRateLimitter.wait()
 
         // ---> sending to LLM
         console.log(`ℹ️   Asking LLM to generate a docker config (${new Date().toLocaleTimeString("en-IN")})`)
         // request
-        const llmRes = await cloudLLMClient.generate({
-            model: GROQ_MODEL,
-            responseFormat: generationResponse,
-            signal: AbortSignal.timeout(6000000),
-            systemPrompt: SYSTEM_PROMPT,
-            userPrompt: structuredUserPrompt,
-            temperature: 0.2
-        })
+        const llmContent: DockerResponse = await agentLLMCall(
+            "GENERATOR", responseFormat, 60000, SYSTEM_PROMPT, structuredUserPrompt
+        )
 
         console.log(`✅  File has been generated (${new Date().toLocaleTimeString("en-IN")})`)
 
-        if (!llmRes || !llmRes.content) {
-            throw new Error("❌  LLM response are empty")
-        }
-
-        const llmContent: DockerResponse = JSON.parse(llmRes.content)
         if (!llmContent.requiredToolsToCall) {
             throw new Error("❌  LLM didn't call any tool")
-        }
-
-        // response validator
-        const responseValidatorResult = responseValidator(llmContent)
-        console.log("Response validator: ", responseValidatorResult)
-        if (llmContent.requiredToolsToCall) {
-            const toolValidatorResult = toolValidator(llmContent.requiredToolsToCall, toolRegistryForGeneration)
-            console.log("Tool validator: ", toolValidatorResult)
         }
 
         const requiredTools: RequiredTool[] = llmContent.requiredToolsToCall

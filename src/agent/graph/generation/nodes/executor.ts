@@ -19,6 +19,8 @@ export const executor = async (state: typeof DockuState.State) => {
 
     const totalTools = requiredTools.length
     let isAnyErrorOccurred: boolean = false
+
+    // loop retry counter
     let retryCounter: number = state.retryCounter
 
     // output

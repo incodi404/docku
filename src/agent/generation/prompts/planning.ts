@@ -116,29 +116,29 @@ export const planningPromptGen = (
 
     // user req data prompt
     const dataPrompt = `
-            <UserRequest>
-                ${userRequestStr}
-            </UserRequest>
-            `
+    <UserRequest>
+    ${userRequestStr}
+    </UserRequest>
+    `
 
     // tools-registry
     const toolsRegistryStr = JSON.stringify(toolRegistryForPlanning, null, 2)
 
     const toolRegistryPrompt = `
-        <ToolsRegistry>
-            ${toolsRegistryStr}
-        </ToolsRegistry>
-        `
+    <ToolsRegistry>
+    ${toolsRegistryStr}
+    </ToolsRegistry>
+    `
 
     // tools data
     let toolsOutputPrompt = toolsOutputPromptGen(toolsOutput)
 
     // directory tree
     const directoryTreeObjPrompt = `
-        <DirectoryTreeObj>
-            ${JSON.stringify(directoryTree, null, 2)}
-        </DirectoryTreeObj>
-        `
+    <DirectoryTreeObj>
+    ${JSON.stringify(directoryTree, null, 2)}
+    </DirectoryTreeObj>
+    `
 
     // DOCKU.md
     const dockuMdFile = dockuFilePromptGen(state.dockuMdFile || "")

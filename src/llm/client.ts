@@ -82,7 +82,7 @@ export class OllamaClient implements LLMClient {
                 outputTokens: response?.eval_count || 0
             }
         } catch (error) {
-            console.log("❌  Error occured in LLM call: ", error)
+            throw new Error(`❌  Error occured in LLM call: ${error}`)
         }
     }
 

@@ -1,9 +1,10 @@
 
-import { GROQ_MODEL, OLLAMA_MODEL } from "../../../../config";
+import { GROQ_MODEL, OLLAMA_MODEL, PLANNER_NODE_LLM } from "../../../../config";
 import { OllamaClient } from "../../../../llm/client";
 import { LLMResponse } from "../../../../llm/interfaces";
 import { dockuFilePromptGen } from "../../../../utils/dockuFilePromptGen";
 import { toolsOutputPromptGen } from "../../../../utils/toolsOutputPromptGen";
+import { agentLLMCall } from "../../../agent-runtime/agentCall";
 import { responseValidator } from "../../../agent-runtime/response.validator";
 import { toolValidator } from "../../../agent-runtime/tool.validator";
 import { DirectoryNode, findSpecificFile, readDir } from "../../../agent-tools/readDir";
@@ -25,7 +26,6 @@ export const planner = async (state: typeof DockuState.State) => {
         }
 
         // getting directory tree
-        const toolsOutput: ToolOutputType[] = state.toolsOutput
         let directoryTree: DirectoryNode | null = state.directoryTree || null;
 
         if (!directoryTree) {
@@ -48,45 +48,29 @@ export const planner = async (state: typeof DockuState.State) => {
         await cloudRateLimitter.wait()
 
         // ---> LLM response strcture
-        // const planningResponse = JSON.stringify(dockerResSchema(["requiredToolsToCall"]), null, 2)
-        const ollamaPlanningResponse = ollamaDockerResSchema(["requiredToolsToCall"])
-        // const groqPlanningResponse = groqDockerResSchema(["requiredToolsToCall"])
+        let responseFormat: object;
+
+        // choosing response format
+        switch (PLANNER_NODE_LLM) {
+            case "GROQ": {
+                responseFormat = groqDockerResSchema(["requiredToolsToCall"])
+                break
+            }
+
+            case "OLLAMA": {
+                responseFormat = ollamaDockerResSchema(["requiredToolsToCall"])
+                break
+            }
+        }
 
         // ---> sending to LLM
         console.log(`ℹ️   Asking LLM to generate a plan (${new Date().toLocaleTimeString("en-IN")})`)
         // request
-        const llmRes = await ollamaLLMClient.generate({
-            model: OLLAMA_MODEL,
-            responseFormat: ollamaPlanningResponse,
-            signal: AbortSignal.timeout(600000),
-            systemPrompt: SYSTEM_PROMPT,
-            userPrompt: structuredUserPrompt,
-            temperature: 0.2
-        })
-        // const llmRes = await cloudLLMClient.generate({
-        //     model: GROQ_MODEL,
-        //     responseFormat: groqPlanningResponse,
-        //     signal: AbortSignal.timeout(600000),
-        //     systemPrompt: SYSTEM_PROMPT,
-        //     userPrompt: structuredUserPrompt,
-        //     temperature: 0.2
-        // })
+        const llmContent: DockerResponse = await agentLLMCall(
+            "PLANNER", responseFormat, 60000, SYSTEM_PROMPT, structuredUserPrompt
+        )
 
         console.log(`✅  Plan has been created (${new Date().toLocaleTimeString("en-IN")})`)
-
-        if (!llmRes || !llmRes.content) {
-            throw new Error("❌  LLM response are empty")
-        }
-
-        const llmContent: DockerResponse = JSON.parse(llmRes.content)
-
-        // response validator
-        const responseValidatorResult = responseValidator(llmContent)
-        console.log("Response validator: ", responseValidatorResult)
-        if (llmContent.requiredToolsToCall) {
-            const toolValidatorResult = toolValidator(llmContent.requiredToolsToCall, toolRegistryForPlanning)
-            console.log("Tool validator: ", toolValidatorResult)
-        }
 
         if (!llmContent.requiredToolsToCall) {
             throw new Error("❌  LLM didn't call any tool")
