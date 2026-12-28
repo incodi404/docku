@@ -1,6 +1,6 @@
 # **Docku** - Autonomous Docker Agent
 
-![Docku Logo](logo.png)
+![Docku Logo](images/logo.png)
 
 <div align="center">
 
@@ -28,58 +28,11 @@ It doesn't stop at generation. Docku captures runtime errors, analyzes failures,
 
 ## Architecture Diagram
 
-```mermaid
-flowchart TD
-    A([User]) --> B[Docku CLI]
-    B --> C[Initialize Agent]
-    C --> D[Analyze Project Structure]
-    D --> E[Planning Node]
-
-    E --> F[Executor Node]
-    F --> G[Generator Node]
-    G --> F
-
-    F --> H[Docker Configuration]
-    H --> I[Build & Run Project]
-    I --> J{Execution Successful?}
-
-    J -->|No| K[Capture & Analyze Errors]
-    K --> E
-
-    J -->|Yes| L([Project Running Successfully])
-
-    style L fill:#166534,color:#fff,stroke:#166534
-    style J fill:#854d0e,color:#fff,stroke:#854d0e
-```
+![Docku Logo](images/arc1.png)
 
 ### LLM Call and Validation
 
-```mermaid
-flowchart TD
-A([Agent Node]) --> B[	LLM Inference]
-B --> C{API Response Status}
-C --> D((API Failure))
-C --> E([API Response Received])
-subgraph validation["Agent Harness"]
-    G[Output Schema Validation]
-    H[Tool Call Validation]
-    G --> H
-end
-E --> validation
-validation --> I{Validation Result}
-I --> J((Failed))
-I --> K([Success])
-K --> M[Continue Agent Execution]
-J --> B
-
-style A fill:#304B8E,color:#fff,stroke:#304B8E
-style J fill:#c10007,color:#fff,stroke:#c10007
-style D fill:#c10007,color:#fff,stroke:#c10007
-style K fill:#008236,color:#fff,stroke:#008236
-style E fill:#008236,color:#fff,stroke:#008236
-style C fill:#854d0e,color:#fff,stroke:#854d0e
-style I fill:#854d0e,color:#fff,stroke:#854d0e
-```
+![Docku Logo](images/arc2.png)
 
 ## File structure
 
