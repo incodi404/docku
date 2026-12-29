@@ -198,4 +198,4 @@ Your feedback and contributions will help make Docku better!
 - LinkedIn: [Dipankar Chowdhury](https://www.linkedin.com/in/dipankar-chowdhury/)
 - X: [@JS_Guy302](https://x.com/JS_Guy302)
 
-Built by Dipankar Chowdhury :india:.
+Built by Dipankar Chowdhury 🇮🇳.
