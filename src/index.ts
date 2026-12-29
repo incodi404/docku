@@ -15,11 +15,11 @@ async function main() {
         ██████╔╝╚██████╔╝╚██████╗██║  ██╗╚██████╔╝
         ╚═════╝  ╚═════╝  ╚═════╝╚═╝  ╚═╝ ╚═════╝
 
-            AI-POWERED DOCKER AUTOMATION ENGINE
+               DOCKER AUTONOMOUS AGENT
 
         ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-        VERSION     1.0.0
+        VERSION     0.1.0
         AUTHOR      Dipankar Chowdhury
         GITHUB      github.com/incodi404/docku
 

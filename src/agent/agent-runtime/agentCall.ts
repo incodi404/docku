@@ -55,6 +55,9 @@ export const agentLLMCall = async (
         // write prompt as log file
         await logger(userPrompt)
 
+        // waiting to avaid rate limiting
+        await cloudRateLimitter.wait()
+
         // ---> Calling LLM with different configs
         switch (stage) {
             case "GENERATOR": {
@@ -73,9 +76,6 @@ export const agentLLMCall = async (
                     }
 
                     case "GROQ": {
-                        // waiting to avaid rate limiting
-                        await cloudRateLimitter.wait()
-
                         llmRes = await cloudLLMClient.generate({
                             model: GROQ_MODEL,
                             responseFormat: responseFormat,

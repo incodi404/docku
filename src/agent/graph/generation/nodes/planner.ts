@@ -44,9 +44,6 @@ export const planner = async (state: typeof DockuState.State) => {
         // string to send to LLM
         const structuredUserPrompt = planningPromptGen(state)
 
-        // rate limiting
-        await cloudRateLimitter.wait()
-
         // ---> LLM response strcture
         let responseFormat: object;
 
