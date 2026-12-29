@@ -192,10 +192,10 @@ Your feedback and contributions will help make Docku better!
 
 ## Author
 
-**Dipankar Chowdhury**
+**Dipankar Chowdhury** 🇮🇳
 
 - GitHub: [@incodi404](https://github.com/incodi404)
 - LinkedIn: [Dipankar Chowdhury](https://www.linkedin.com/in/dipankar-chowdhury/)
 - X: [@JS_Guy302](https://x.com/JS_Guy302)
 
-Built by Dipankar Chowdhury 🇮🇳 .
+Built with ❤️ by Dipankar Chowdhury.
