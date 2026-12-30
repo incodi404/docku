@@ -24,15 +24,15 @@ export const agentLLMCall = async (
     const totalValidationRetryCounter: number = MAX_RETRY_ON_VALIDATION_FAILURE
     let selectedToolRegistry: Tool[] = []
 
+    // iterative error message
+    let errorMessage: string = ""
+
     for (let counter = 0; counter <= totalValidationRetryCounter; counter++) {
         console.log(`ℹ️   LLM Call: ${counter}, At: ${new Date().toLocaleTimeString("en-IN")}`)
 
-        let errorMessage: string = ""
-        let retryPromptWithFeedback: string = ""
-
         // retry prompt
         if (errorMessage.trim() !== "") {
-            retryPromptWithFeedback = `
+            const retryPromptWithFeedback = `
             Your previous response failed validation.
 
             Validation errors:

@@ -58,3 +58,33 @@ export const MAX_RETRY_ON_VALIDATION_FAILURE: number = 5;
  */
 export const PLANNER_NODE_LLM: "OLLAMA" | "GROQ" = "GROQ";
 export const GENERATOR_NODE_LLM: "OLLAMA" | "GROQ" = "GROQ";
+
+/**
+ * Directories excluded from recursive project scanning by default.
+ *
+ * This prevents unnecessary filesystem traversal and reduces the amount
+ * of project context passed to the LLM.
+ *
+ * Blacklisted directories are still represented in the project structure.
+ * If additional context is required, the LLM can explicitly request their
+ * contents through the available filesystem tools.
+ */
+export const BLACKLIST_DIRECTORIES_FROM_READ: string[] = [
+    // backend folders
+    "tmp",
+    "utils",
+    "controllers",
+    "routes",
+    "class",
+    "middlewares",
+    "models",
+    "templates",
+
+    // frontend folders
+    "frontend/src/app",
+    "frontend/src/assets",
+    "frontend/src/components",
+    "frontend/src/data",
+    "frontend/src/lib",
+    "frontend/src/redux",
+]

@@ -1,7 +1,8 @@
 import { readdir } from "node:fs/promises";
 import { validatePath } from "./validatePath";
 import { Dirent } from "node:fs";
-import { join } from "node:path";
+import path, { join } from "node:path";
+import { BLACKLIST_DIRECTORIES_FROM_READ } from "../../config";
 
 const blacklist = [
     ".git",
@@ -24,7 +25,9 @@ export type DirectoryNode = {
 
 type FileSystemNode = FileNode | DirectoryNode
 
-export const readDir = async (path: string, filename?: string): Promise<DirectoryNode | null> => {
+const normalize = (p: string) => path.normalize(p).replace(/\\/g, "/").toLowerCase();
+
+export const readDir = async (path: string, filename?: string, isBlacklistEnable: boolean = false): Promise<DirectoryNode | null> => {
     // console.log("Path: ", path)
     if (!validatePath(path)) {
         throw new Error("Path is invalid")
@@ -46,13 +49,34 @@ export const readDir = async (path: string, filename?: string): Promise<Director
     }
 
     for (let e of entries) {
+        // Skip files and directories that are explicitly blacklisted.
         if (!blacklist.includes(e.name)) {
             if (e.isDirectory()) {
-                const returedDir = await readDir(join(path, e.name), e.name)
-                if (returedDir) {
-                    projectStructure.children.push(returedDir)
+
+                // Check whether the current directory matches any directory in the blacklist.
+                const isBlacklistDir: boolean = BLACKLIST_DIRECTORIES_FROM_READ.some(dir => {
+                    const entirePath = e.parentPath + "/" + e.name
+                    return normalize(entirePath).endsWith(dir)
+                })
+
+                if (isBlacklistEnable && isBlacklistDir) {
+                    // Add the blacklisted directory to the project structure without recursively reading its contents.
+                    projectStructure.children.push({
+                        name: e.name + "/",
+                        path: join(path, e.name).replace(/\\/g, "/"),
+                        type: "file",
+                    })
+                } else {
+                    // Recursively scan the directory to retrieve its nested files and subdirectories.
+                    const returedDir = await readDir(join(path, e.name), e.name, isBlacklistEnable)
+
+                    // Add the directory to the project structure only if it was successfully read.
+                    if (returedDir) {
+                        projectStructure.children.push(returedDir)
+                    }
                 }
             } else {
+                // Add the file to the project structure with its normalized path.
                 projectStructure.children.push({
                     name: e.name,
                     path: join(path, e.name).replace(/\\/g, "/"),
@@ -110,7 +134,7 @@ export const formatTree = (node: DirectoryNode, prefix: string = "", depth: numb
     return res
 }
 
-// readDir(process.argv[2], "docku").then(projectStructure => {
+// readDir(process.argv[2], "docku", true).then(projectStructure => {
 //     if (projectStructure) {
 //         console.log(formatTree(projectStructure, "", 0))
 //     }

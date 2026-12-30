@@ -1,3 +1,4 @@
+import { getLastNLines } from "../../../../utils/getLastNLines";
 import { dockerRun } from "../../../agent-tools/docker";
 import { readDir } from "../../../agent-tools/readDir";
 import { toolReadFile } from "../../../agent-tools/readFile";
@@ -171,7 +172,7 @@ export const executor = async (state: typeof DockuState.State) => {
                         functionMetadata: tool.parameters,
                         functionName: tool.functionName,
                         status: isErrored ? "FAILED" : "SUCCESS",
-                        error: executionOutput.stderr + "\n\n" + executionOutput.stdout + "\n\n" + executionOutput.processErr
+                        error: getLastNLines(executionOutput.stderr + "\n" + executionOutput.stdout + "\n" + executionOutput.processErr)
                     })
 
                     // selecting next phase

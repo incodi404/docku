@@ -16,7 +16,7 @@ export const startDocku = async () => {
         console.log("ℹ️   Cloud Inference Version: ", cloudVersion)
 
         // directory tree
-        const directoryTree: DirectoryNode | null = await readDir(userReq.projectPath)
+        const directoryTree: DirectoryNode | null = await readDir(userReq.projectPath, "", true)
         if (!directoryTree) {
             throw new Error("❌  Directory tree creation has been failed")
         }

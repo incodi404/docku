@@ -166,7 +166,7 @@ export class GroqClient implements LLMClient {
             ],
             response_format: request.responseFormat,
             temperature: 0.2,
-            max_tokens: 900,
+            max_tokens: 4096,
             stream: false
         };
 
